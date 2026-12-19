@@ -2257,14 +2257,16 @@ function unlockRecEl(){try{if(!RECEL){RECEL=new Audio();RECEL.setAttribute('play
 function boostWav(buf){const sr=buf.sampleRate,n=buf.length,ch=buf.numberOfChannels;const x=new Float32Array(n);for(let c=0;c<ch;c++){const d=buf.getChannelData(c);for(let i=0;i<n;i++)x[i]+=d[i]/ch}
  const W=Math.max(1,Math.round(sr*.02)),rs=[];for(let i=0;i+W<=n;i+=W){let e=0;for(let j=i;j<i+W;j++)e+=x[j]*x[j];rs.push(Math.sqrt(e/W))}const srt=rs.slice().sort((p,q)=>p-q);const loud=srt.slice(Math.floor(srt.length*.7));const ref=loud.length?loud.reduce((p,q)=>p+q,0)/loud.length:.01;
  const g=Math.min(120,Math.max(1,.25/(ref||.01)));const out=new DataView(new ArrayBuffer(44+n*2));const ws=(o,t)=>{for(let i=0;i<t.length;i++)out.setUint8(o+i,t.charCodeAt(i))};ws(0,'RIFF');out.setUint32(4,36+n*2,true);ws(8,'WAVEfmt ');out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,1,true);out.setUint32(24,sr,true);out.setUint32(28,sr*2,true);out.setUint16(32,2,true);out.setUint16(34,16,true);ws(36,'data');out.setUint32(40,n*2,true);
- for(let i=0;i<n;i++){let v=Math.tanh(x[i]*g*1.1)/Math.tanh(1.1);v=Math.max(-1,Math.min(1,v*.97));out.setInt16(44+i*2,v*32767,true)}dbg('boost g '+g.toFixed(1)+' ref '+ref.toFixed(4)+' dur '+(n/sr).toFixed(1));return URL.createObjectURL(new Blob([out],{type:'audio/wav'}))}
+ const y=new Float32Array(n);for(let i=0;i<n;i++){let v=Math.tanh(x[i]*g*1.1)/Math.tanh(1.1);v=Math.max(-1,Math.min(1,v*.97));y[i]=v;out.setInt16(44+i*2,v*32767,true)}dbg('boost g '+g.toFixed(1)+' ref '+ref.toFixed(4)+' dur '+(n/sr).toFixed(1));return {url:URL.createObjectURL(new Blob([out],{type:'audio/wav'})),y,sr}}
 let BOOSTED=null;
 function playRec(done){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}if(!LASTREC){dbg('no rec');say('לא שמענו הקלטה – נסו שוב');later(done,1400);return}let fin=false;const end=()=>{if(fin)return;fin=true;done&&done()};
  const play=u=>{try{const a=RECEL||new Audio();a.setAttribute('playsinline','');RECA=a;a.onended=end;a.onerror=()=>{dbg('el error');end()};a.volume=1;a.src=u;a.load();a.play().then(()=>dbg('el playing')).catch(e=>{dbg('el blocked '+e.name);later(end,800)})}catch(e){later(end,1400)}};
- if(BOOSTED&&BOOSTED.src===LASTREC){play(BOOSTED.url);return}
+ const viaCtx=B=>{try{if(!ACX||ACX.state!=='running'){dbg('ctx '+(ACX&&ACX.state));return false}const ab=ACX.createBuffer(1,B.y.length,B.sr);ab.getChannelData(0).set(B.y);const src=ACX.createBufferSource();src.buffer=ab;const gn=ACX.createGain();gn.gain.value=1.8;src.connect(gn).connect(master());src.onended=end;RECA={pause(){try{src.stop()}catch(e){}},paused:false};src.start();later(end,Math.ceil(ab.duration*1000)+1200);dbg('ctx playing');return true}catch(e){dbg('ctx err '+e);return false}};
+ const go=B=>{const t=ACX&&ACX.state!=='running'?Promise.race([ACX.resume(),new Promise(r=>setTimeout(r,500))]):Promise.resolve();t.then(()=>{if(!viaCtx(B))play(B.url)})};
+ if(BOOSTED&&BOOSTED.src===LASTREC){go(BOOSTED);return}
  const C=window.OfflineAudioContext||window.webkitOfflineAudioContext;let dc;try{dc=ACX||new C(1,44100,44100)}catch(e){}
  if(!dc){play(LASTREC);return}
- fetch(LASTREC).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>{const pr=dc.decodeAudioData(b,ok,no);if(pr&&pr.catch)pr.catch(no)})).then(buf=>{const u=boostWav(buf);if(BOOSTED)URL.revokeObjectURL(BOOSTED.url);BOOSTED={src:LASTREC,url:u};play(u)}).catch(e=>{dbg('decode fail '+(e&&e.name||e));play(LASTREC)})}
+ fetch(LASTREC).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>{const pr=dc.decodeAudioData(b,ok,no);if(pr&&pr.catch)pr.catch(no)})).then(buf=>{const B=boostWav(buf);if(BOOSTED)URL.revokeObjectURL(BOOSTED.url);B.src=LASTREC;BOOSTED=B;go(B)}).catch(e=>{dbg('decode fail '+(e&&e.name||e));play(LASTREC)})}
 function startRec(){
   if(busy)return;busy=true;recMs=segv('len')==='long'?6000:3500;unlockRecEl();try{if(ACX&&ACX.state!=='running')ACX.resume()}catch(e){}
   SFX.recStart();const r=$('rec');r.style.setProperty('--rl',recMs+'ms');r.classList.remove('live');void r.offsetWidth;r.classList.add('live');r.disabled=false;$('listen').disabled=true;$('replay').disabled=true;$('parent').classList.remove('on');
@@ -2275,7 +2277,7 @@ function startRec(){
   const fin=()=>{if(window.RECFIN!==fin)return;window.RECFIN=null;stopped=true;SFX.recEnd();r.classList.remove('live');f.style.transform='';base='grin';face(base);
     try{if(rec&&rec.state!=='inactive')rec.stop();else if(!rec)doneRes()}catch(e){doneRes()}
     r.disabled=true;const rp=$('replay');rp.classList.add('playing');say('שומעים את עצמכם...');
-    Promise.race([RECDONE,new Promise(r2=>setTimeout(r2,2500))]).then(()=>{relMic();later(()=>playRec(()=>{rp.classList.remove('playing');r.disabled=false;busy=false;rp.disabled=false;$('listen').disabled=false;$('parent').classList.add('on');say('איך היה?');if(!R.askedHow){R.askedHow=1;vo('vo_how_was_it')}}),300)})};window.RECFIN=fin;later(fin,recMs);
+    Promise.race([RECDONE,new Promise(r2=>setTimeout(r2,2500))]).then(()=>{relMic();later(()=>playRec(()=>{rp.classList.remove('playing');r.disabled=false;busy=false;rp.disabled=false;$('listen').disabled=false;$('parent').classList.add('on');say('איך היה?');if(!R.askedHow){R.askedHow=1;vo('vo_how_was_it')}}),600)})};window.RECFIN=fin;later(fin,recMs);
 }
 $('rec').addEventListener('click',()=>{if(window.RECFIN){window.RECFIN();return}startRec()});
 $('replay').addEventListener('click',()=>{const b=$('replay');unlockRecEl();b.classList.add('playing');playRec(()=>b.classList.remove('playing'))});
