@@ -2257,21 +2257,23 @@ function nextWord(){
 const REPK='rep_a';
 let FIRSTP=false;
 $('listen').addEventListener('click',()=>{const b=$('listen');b.classList.add('playing');speak(list[idx].w);later(()=>b.classList.remove('playing'),1200)});
-let MIC=null,MREC=null,LASTREC=null,RECA=null;
-async function getMic(){if(MIC&&MIC.active)return MIC;try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}MIC=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}});return MIC}
-function playRec(done){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}if(!LASTREC){later(done,1400);return}let fin=false;const end=()=>{if(fin)return;fin=true;done&&done()};
- const fallback=()=>{try{if(RECA&&RECA.pause)RECA.pause();RECA=new Audio(LASTREC);RECA.volume=1;RECA.onended=end;RECA.onerror=end;RECA.play().catch(()=>later(end,800))}catch(e){later(end,1400)}};
- try{if(!ACX)ACX=new (window.AudioContext||window.webkitAudioContext)();(ACX.state==='suspended'?ACX.resume():Promise.resolve()).then(()=>fetch(LASTREC)).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>ACX.decodeAudioData(b,ok,no))).then(buf=>{let pk=0;for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i+=4){const v=Math.abs(d[i]);if(v>pk)pk=v}}const g=Math.min(8,Math.max(1.6,.9/(pk||.1)));const src=ACX.createBufferSource();src.buffer=buf;const gn=ACX.createGain();gn.gain.value=g;src.connect(gn).connect(master());src.onended=end;RECA={pause(){try{src.stop()}catch(e){}},paused:false};src.start()}).catch(fallback)}catch(e){fallback()}}
+let MIC=null,MREC=null,LASTREC=null,RECA=null,RECDONE=null;
+async function getMic(){if(MIC&&MIC.active&&MIC.getAudioTracks().some(t=>t.readyState==='live'))return MIC;try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}MIC=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}});return MIC}
+function relMic(){try{if(MIC)MIC.getTracks().forEach(t=>t.stop())}catch(e){}MIC=null;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}}
+function playRec(done){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}if(!LASTREC){say('לא שמענו הקלטה – נסו שוב');later(done,1400);return}let fin=false;const end=()=>{if(fin)return;fin=true;done&&done()};
+ const fallback=()=>{try{if(RECA&&RECA.pause)RECA.pause();RECA=new Audio(LASTREC);RECA.volume=1;RECA.setAttribute('playsinline','');RECA.onended=end;RECA.onerror=end;RECA.play().catch(()=>later(end,800))}catch(e){later(end,1400)}};
+ try{if(!ACX)ACX=new (window.AudioContext||window.webkitAudioContext)();(ACX.state!=='running'?ACX.resume():Promise.resolve()).then(()=>fetch(LASTREC)).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>ACX.decodeAudioData(b,ok,no))).then(buf=>{if(ACX.state!=='running')throw 0;let pk=0;for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i+=4){const v=Math.abs(d[i]);if(v>pk)pk=v}}const g=Math.min(10,Math.max(2.6,1.3/(pk||.1)));const src=ACX.createBufferSource();src.buffer=buf;const gn=ACX.createGain();gn.gain.value=g;src.connect(gn).connect(master());src.onended=end;RECA={pause(){try{src.stop()}catch(e){}},paused:false};src.start();later(end,Math.ceil(buf.duration*1000)+1500)}).catch(fallback)}catch(e){fallback()}}
 function startRec(){
   if(busy)return;busy=true;recMs=segv('len')==='long'?6000:3500;
   SFX.recStart();const r=$('rec');r.style.setProperty('--rl',recMs+'ms');r.classList.remove('live');void r.offsetWidth;r.classList.add('live');r.disabled=false;$('listen').disabled=true;$('replay').disabled=true;$('parent').classList.remove('on');
   face('neutral');say('מקליטים... עכשיו תורכם!');const f=$('face');f.style.transform='rotate(4deg)';
-  let chunks=[];
-  getMic().then(st=>{try{const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));MREC=new MediaRecorder(st,mt?{mimeType:mt}:undefined);MREC.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};MREC.onstop=()=>{if(chunks.length){if(LASTREC)URL.revokeObjectURL(LASTREC);LASTREC=URL.createObjectURL(new Blob(chunks,{type:MREC.mimeType||'audio/mp4'}));window.__LR=LASTREC}};MREC.start()}catch(e){MREC=null}}).catch(()=>{MREC=null});
-  const fin=()=>{if(window.RECFIN!==fin)return;window.RECFIN=null;SFX.recEnd();r.classList.remove('live');f.style.transform='';base='grin';face(base);
-    try{if(MREC&&MREC.state!=='inactive')MREC.stop()}catch(e){}
+  let chunks=[],stopped=false,rec=null;if(LASTREC){URL.revokeObjectURL(LASTREC);LASTREC=null}
+  let doneRes;RECDONE=new Promise(res=>doneRes=res);
+  getMic().then(st=>{if(stopped){doneRes();return}try{const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));rec=MREC=new MediaRecorder(st,mt?{mimeType:mt}:undefined);rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};rec.onstop=()=>{if(chunks.length){LASTREC=URL.createObjectURL(new Blob(chunks,{type:rec.mimeType||'audio/mp4'}));window.__LR=LASTREC}doneRes()};rec.start(250)}catch(e){rec=null;doneRes()}}).catch(()=>{doneRes()});
+  const fin=()=>{if(window.RECFIN!==fin)return;window.RECFIN=null;stopped=true;SFX.recEnd();r.classList.remove('live');f.style.transform='';base='grin';face(base);
+    try{if(rec&&rec.state!=='inactive')rec.stop();else if(!rec)doneRes()}catch(e){doneRes()}
     r.disabled=true;const rp=$('replay');rp.classList.add('playing');say('שומעים את עצמכם...');
-    later(()=>playRec(()=>{rp.classList.remove('playing');r.disabled=false;busy=false;rp.disabled=false;$('listen').disabled=false;$('parent').classList.add('on');say('איך היה?');if(!R.askedHow){R.askedHow=1;vo('vo_how_was_it')}}),250)};window.RECFIN=fin;later(fin,recMs);
+    Promise.race([RECDONE,new Promise(r2=>setTimeout(r2,2500))]).then(()=>{relMic();later(()=>playRec(()=>{rp.classList.remove('playing');r.disabled=false;busy=false;rp.disabled=false;$('listen').disabled=false;$('parent').classList.add('on');say('איך היה?');if(!R.askedHow){R.askedHow=1;vo('vo_how_was_it')}}),300)})};window.RECFIN=fin;later(fin,recMs);
 }
 $('rec').addEventListener('click',()=>{if(window.RECFIN){window.RECFIN();return}startRec()});
 $('replay').addEventListener('click',()=>{const b=$('replay');b.classList.add('playing');playRec(()=>b.classList.remove('playing'))});
