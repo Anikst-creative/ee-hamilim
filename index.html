@@ -2221,11 +2221,11 @@ function sayvo(k,q){const y=pick(k);say(y[0]);vo(y[1],q);pose(k);return y}
 const LASTPOSE={};function pose(k){if(k==='yumLast')k='yum';const P=CUR.poses&&CUR.poses[k];if(!P||!faces.length)return;let i;do{i=Math.random()*P.length|0}while(P.length>1&&i===LASTPOSE[k]);LASTPOSE[k]=i;later(()=>face(P[i]),20);later(()=>face(base),1500)}
 const ABUF={};let ACX=null;
 function abuf(f){if(!ACX)ACX=new (window.AudioContext||window.webkitAudioContext)();if(!ABUF[f])ABUF[f]=fetch(f).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>ACX.decodeAudioData(b,ok,no)));ABUF[f].catch(()=>{delete ABUF[f]});return ABUF[f]}
-let VBOOST=1;
+let VBOOST=2;let MASTER=null;function master(){if(!MASTER){const c=ACX.createDynamicsCompressor();c.threshold.value=-8;c.knee.value=4;c.ratio.value=12;c.attack.value=.003;c.release.value=.15;c.connect(ACX.destination);MASTER=c}return MASTER}
 class SprA{constructor(sp){this.sp=sp;this.g=VBOOST;this.paused=false;this.ended=false;this.onended=null;this.src=null}
- play(){const sp=this.sp;return (ACX&&ACX.state==='suspended'?ACX.resume():Promise.resolve()).then(()=>abuf(sp[0])).then(buf=>{if(this.paused)return;const s=ACX.createBufferSource();s.buffer=buf;if(this.g!==1){const gn=ACX.createGain();gn.gain.value=this.g;s.connect(gn).connect(ACX.destination)}else s.connect(ACX.destination);s.onended=()=>{if(!this.paused){this.ended=true;if(this.onended)this.onended()}};this.src=s;s.start(0,sp[1],sp[2])})}
+ play(){const sp=this.sp;return (ACX&&ACX.state==='suspended'?ACX.resume():Promise.resolve()).then(()=>abuf(sp[0])).then(buf=>{if(this.paused)return;const s=ACX.createBufferSource();s.buffer=buf;{const gn=ACX.createGain();gn.gain.value=this.g;s.connect(gn).connect(master())}s.onended=()=>{if(!this.paused){this.ended=true;if(this.onended)this.onended()}};this.src=s;if(sp[2]==null)s.start(0,sp[1]);else s.start(0,sp[1],sp[2])})}
  pause(){this.paused=true;try{this.src&&this.src.stop()}catch(e){}}}
-function mkA(n){const sp=SPR[n];if(sp){abuf(sp[0]);return new SprA(sp)}return new Audio((n.includes('/')?'':'vo/')+n+'.mp3')}
+function mkA(n){const sp=SPR[n]||[(n.includes('/')?'':'vo/')+n+'.mp3',0,null];abuf(sp[0]);return new SprA(sp)}
 function vo(n,q){if(!SPR[n]&&TTSFB[n]){try{if(VA){VA.onended=null;VA.pause()}const u=new SpeechSynthesisUtterance(TTSFB[n].replace(/[֑-ׇ]/g,''));u.lang='he-IL';u.rate=.85;if(!q)speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}return}try{if(q&&VA&&!VA.paused&&!VA.ended){const prev=VA;prev.onended=()=>{if(VA===prev)vo(n)};return}if(VA){VA.onended=null;VA.pause()}speechSynthesis.cancel();VA=mkA(n);VA.play().catch(()=>{})}catch(e){}}
 function speak(t,q){const k=(CUR.vow||VOW)[t.replace(/[֑-ׇ]/g,'')];if(k)return vo(k,q);try{const u=new SpeechSynthesisUtterance(t.replace(/[֑-ׇ]/g,''));u.lang='he-IL';u.rate=.8;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 
@@ -2259,7 +2259,9 @@ let FIRSTP=false;
 $('listen').addEventListener('click',()=>{const b=$('listen');b.classList.add('playing');speak(list[idx].w);later(()=>b.classList.remove('playing'),1200)});
 let MIC=null,MREC=null,LASTREC=null,RECA=null;
 async function getMic(){if(MIC&&MIC.active)return MIC;try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}MIC=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}});return MIC}
-function playRec(done){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}if(!LASTREC){later(done,1400);return}try{if(RECA){RECA.pause()}RECA=new Audio(LASTREC);RECA.onended=()=>done&&done();RECA.onerror=()=>done&&done();RECA.play().catch(()=>later(done,800))}catch(e){later(done,1400)}}
+function playRec(done){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}if(!LASTREC){later(done,1400);return}let fin=false;const end=()=>{if(fin)return;fin=true;done&&done()};
+ const fallback=()=>{try{if(RECA&&RECA.pause)RECA.pause();RECA=new Audio(LASTREC);RECA.volume=1;RECA.onended=end;RECA.onerror=end;RECA.play().catch(()=>later(end,800))}catch(e){later(end,1400)}};
+ try{if(!ACX)ACX=new (window.AudioContext||window.webkitAudioContext)();(ACX.state==='suspended'?ACX.resume():Promise.resolve()).then(()=>fetch(LASTREC)).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>ACX.decodeAudioData(b,ok,no))).then(buf=>{let pk=0;for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i+=4){const v=Math.abs(d[i]);if(v>pk)pk=v}}const g=Math.min(8,Math.max(1.6,.9/(pk||.1)));const src=ACX.createBufferSource();src.buffer=buf;const gn=ACX.createGain();gn.gain.value=g;src.connect(gn).connect(master());src.onended=end;RECA={pause(){try{src.stop()}catch(e){}},paused:false};src.start()}).catch(fallback)}catch(e){fallback()}}
 function startRec(){
   if(busy)return;busy=true;recMs=segv('len')==='long'?6000:3500;
   SFX.recStart();const r=$('rec');r.style.setProperty('--rl',recMs+'ms');r.classList.remove('live');void r.offsetWidth;r.classList.add('live');r.disabled=false;$('listen').disabled=true;$('replay').disabled=true;$('parent').classList.remove('on');
@@ -2396,7 +2398,7 @@ function finish(){stop();clearTimeout(demoT);SFX.fanfare();const EB=Math.random(
   const C=['#FFA45C','#6CC5C0','#8FD49A','#F2858E','#FFD97A','#B9A3E3'];
   c.querySelector('.cf').innerHTML=Array.from({length:90},()=>{const w=8+Math.random()*10;return `<i style="left:${Math.random()*100}%;width:${w}px;height:${w*(Math.random()<.5?.45:1)}px;background:${C[Math.random()*6|0]};border-radius:${Math.random()<.4?'50%':'3px'};animation-duration:${2.2+Math.random()*1.8}s;animation-delay:${Math.random()*.9}s;--r:${(Math.random()*720-360)|0}deg;--x:${(Math.random()*160-80)|0}px"></i>`}).join('');
   c.querySelector('.cbox img').style.display=game==='feed'?'none':'';if(game==='feed'){face('laugh');bounce('hop')}c.classList.remove('on');void c.offsetWidth;c.classList.add('on');
-  const dn=pick('done');say(h);const cs=c.querySelector('.cs');cs.textContent='';later(()=>{cs.textContent=dn[0];say(dn[0])},2500);later(()=>{VBOOST=1.8;vo(game==='balloons'?'gen:endb'+EB:CUR.vf['end_'+game],1);VBOOST=1},700);later(()=>{VBOOST=1.5;vo(dn[1],1);VBOOST=1},2700);
+  const dn=pick('done');say(h);const cs=c.querySelector('.cs');cs.textContent='';later(()=>{cs.textContent=dn[0];say(dn[0])},2500);later(()=>{const _vb=VBOOST;VBOOST=_vb*1.2;vo(game==='balloons'?'gen:endb'+EB:CUR.vf['end_'+game],1);VBOOST=_vb},700);later(()=>{const _vb=VBOOST;VBOOST=_vb*1.4;vo(dn[1],1);VBOOST=_vb},2700);
   const back=()=>{if(!c.classList.contains('on'))return;c.classList.remove('on');show('start')};
   c.onclick=back;later(back,5600)}
 $('replayAll').addEventListener('click',()=>$('play').click());
