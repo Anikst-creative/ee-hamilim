@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>אי המילים</title>
 <link href="https://fonts.googleapis.com/css2?family=Varela+Round&family=Fredoka:wght@600;700&family=Rubik:wght@700;800&display=swap" rel="stylesheet">
 <style>
@@ -15,6 +15,41 @@ button:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
 .scr{display:none;min-height:100vh;max-width:760px;margin:0 auto}
 .scr.on{display:flex;flex-direction:column}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style id="noZoom">
+html{touch-action:manipulation;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body{overscroll-behavior:none}
+#map .world{overflow-y:hidden!important;touch-action:pan-x}
+img{-webkit-user-drag:none;-webkit-touch-callout:none}
+body,button{-webkit-user-select:none;user-select:none}
+</style>
+<script>(()=>{const no=e=>e.preventDefault();['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,no,{passive:false}));document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});})();</script>
+<style id="startFit">
+@media (min-height:601px){
+#start.on{height:100dvh;overflow:hidden;display:flex;flex-direction:column;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+#start .intro{flex:1 1 auto;min-height:0;justify-content:center}#start .intro .lw{flex:0 1 auto;min-height:0;height:min(100%,300px);width:auto;display:flex;justify-content:center}#start .intro .lw img{height:100%;width:auto;max-width:none}#start .intro .lw .bl{left:50%;transform:translateX(-50%);width:auto;height:100%}#start .intro .vo{flex:0 0 auto}#start .games,#start .psetb{flex:0 0 auto}
+#start .g{min-height:clamp(140px,23dvh,190px)}
+#start .gi{height:clamp(80px,14dvh,120px)}#start .gi img{height:clamp(70px,12.5dvh,104px)!important}
+#start .games{margin:clamp(6px,1.4dvh,14px) 0}
+#start .vo{margin:clamp(4px,1dvh,8px) 0 2px}
+}
+</style>
+<style id="moundFix">
+#arena.g-stickers .mound[src$="bg/mound.png"]{width:310px!important;right:calc(3% - 92px)!important;bottom:-4px!important}
+</style>
+<style id="spNoWave">
+#splash .sp-wv>img:first-child{animation:none!important;visibility:hidden}
+#splash .sp-wv .sp-g{animation:none!important;opacity:1!important}
+</style>
+<style id="addBalSize">
+.bal-on #game #skip{width:var(--pb,100px)!important;height:var(--pb,100px)!important}
+@media (orientation:landscape) and (max-height:600px){.bal-on #game #skip{width:58px!important;height:58px!important}}
+</style>
+<style id="balWait">
+.balwait{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:linear-gradient(#bfe6f5,#dff3fb 60%,#eaf7d9);transition:opacity .4s}
+.balwait img{height:38%;max-height:240px;animation:breathe 2.4s ease-in-out infinite;transform-origin:50% 100%}
+.balwait span{font-size:22px;font-weight:700;color:var(--ink);background:#fff;border-radius:22px;padding:6px 18px}
+.balwait.out{opacity:0;pointer-events:none}
 </style>
 </head>
 <body>
@@ -126,9 +161,12 @@ button:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
 .mhead h1{margin:0;font-size:22px;line-height:1.1}
 .mhead p{margin:0;font-size:13px;color:var(--soft)}
 .hint{position:absolute;z-index:8;bottom:10px;left:16px;color:#fff;font-size:13px;text-shadow:0 1px 2px rgba(0,0,0,.2)}
+#map .mhead{top:auto;bottom:max(16px,env(safe-area-inset-bottom));right:max(18px,env(safe-area-inset-right));background:none;padding:0;pointer-events:none}
+#map .mhead h1{color:#fff;font-size:30px;text-shadow:0 2px 0 rgba(20,70,90,.55),0 0 12px rgba(10,60,80,.45)}
+#map .mhead p{color:#fff;font-size:15px;font-weight:600;text-shadow:0 1px 0 rgba(20,70,90,.6),0 0 8px rgba(10,60,80,.5)}
 </style>
 <section class="scr on" id="map">
-  <div class="mhead"><div><h1>אי המילים</h1><p>גוררים את המפה לכל הכיוונים ובוחרים אי</p></div></div>
+  <div class="mhead"><div><h1>אי המילים</h1><p>גוללים ימינה ושמאלה ובוחרים אי</p></div></div>
   <div class="world" id="world"><div class="ocean" id="ocean"><div class="wv"></div><div class="wv b"></div></div></div>
   <div class="bub" id="bub"></div>
 </section>
@@ -234,7 +272,7 @@ button:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
   <div class="pbody" id="pset">
    <div class="pcol pctl">
     
-    <div class="prow"><span>צלילים</span><div class="seg" data-k="sfx"><button data-v="on" aria-pressed="true">פועלים</button><button data-v="off" aria-pressed="false">כבויים</button></div></div>
+    
     <div class="prow"><span>מיקום הצליל</span><div class="chips" data-k="p"><button class="chip" data-v="all" aria-pressed="true">הכל</button><button class="chip" data-v="start" aria-pressed="false">תחילת מילה</button><button class="chip" data-v="startCl" aria-pressed="false">צירוף בהתחלה</button><button class="chip" data-v="midOn" aria-pressed="false">אמצע · תחילת הברה</button><button class="chip" data-v="midCoda" aria-pressed="false">אמצע · סוף הברה</button><button class="chip" data-v="end" aria-pressed="false">סוף מילה</button></div></div>
     <div class="prow"><span>מספר הברות</span><div class="chips" data-k="s"><button class="chip" data-v="all" aria-pressed="true">הכל</button><button class="chip" data-v="1" aria-pressed="false">1</button><button class="chip" data-v="2" aria-pressed="false">2</button><button class="chip" data-v="3" aria-pressed="false">3</button><button class="chip" data-v="4" aria-pressed="false">4+</button></div></div>
     <div class="prow"><span>צרורות<small>למשל פְּלָסְטֶר</small></span><div class="seg" data-k="cl"><button data-v="inc" aria-pressed="true">כולל</button><button data-v="exc" aria-pressed="false">בלי</button><button data-v="only" aria-pressed="false">רק צרורות</button></div></div>
@@ -531,7 +569,7 @@ const SFX=(()=>{let ctx=null,on=true;
     grab:()=>tone(440,660,.1,'triangle',.15),
     land:()=>{tone(784,0,.12,'triangle',.18);tone(1175,0,.2,'sine',.14,.07)},
     miss:()=>tone(330,220,.18,'sine',.12),
-    recStart:()=>{tone(660,0,.09,'sine',.18);tone(990,0,.12,'sine',.18,.1)},
+    recStart:()=>{tone(660,0,.13,'triangle',.5);tone(880,0,.13,'triangle',.5,.11);tone(1320,0,.26,'sine',.45,.22)},
     recEnd:()=>{tone(990,0,.09,'sine',.16);tone(660,0,.12,'sine',.16,.1)},
     ok:()=>[523,659,784,1047].forEach((f,i)=>tone(f,0,.16,'triangle',.16,i*.07)),
     again:()=>tone(440,392,.18,'sine',.1),
@@ -720,7 +758,7 @@ const YS=[.42,.70,.30,.62,.36,.72,.28,.58,.44,.68,.32,.60];
 function wavyPath(y0,sag,amp,seed){let d='';for(let i=0;i<=60;i++){const x=2+i*96/60,u=(x-50)/48,y=y0+sag*Math.sqrt(Math.max(0,1-u*u))+Math.sin(i*0.9+seed)*amp;d+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(2)}return d}
 function foam(it){return `<svg class="foam" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path class="f1" d="${wavyPath(4,9,1.1,0)}"/><path class="f2" d="${wavyPath(8,9,1.0,2)}"/><path class="f3" d="${wavyPath(12.5,8,0.8,4)}"/></svg>`}
 function drawMap(){
-  const o=$('ocean'),VH=$('world').clientHeight||window.innerHeight,H=VH<600?600:VH;o.style.height=VH<600?H+'px':'';const w=Math.round(Math.min(300,Math.max(180,H*.36))),step=Math.round(w*.92);
+  const o=$('ocean'),VH=$('world').clientHeight||window.innerHeight,H=VH;o.style.height='';const w=Math.round(Math.min(300,Math.max(120,H*.36))),step=Math.round(w*.92);
   const total=ISLES.length+rest.length,width=step*total+w;
   o.style.width=width+'px';
   let html='<div class="wv"></div><div class="wv b"></div>';
@@ -2154,7 +2192,7 @@ const ISL={
   intro:{feed:'בובי רעב... בואו נאכיל אותו!',balloons:'בובי מחכה לבלונים... בואו נפוצץ!',stickers:'בואו נבנה את האי של בובי!'},
   end:{feed:['בום! בובי שבע ומאושר!',''],balloons:['',''],stickers:['וואו! איזה אי מושלם!','']},
   vo:0,face:f=>'bb/mon/'+(f.startsWith('p_')?f:'t_'+f)+'.png',allPoses:['p_wave','p_cheer'],poses:{yum:['laugh','grin'],boom:['p_cheer','laugh'],pretty:['p_wave','grin'],drag:['grin','p_wave'],done:['p_cheer','laugh']},mound:'bg/mound.png',hl:/(ב(?=[\u0591-\u05C7]*\u05BC)[\u0591-\u05C7]*)/g,vf:{hello:'bb:hello',feed:'bb:feed',balloons:'bb:balloons',stickers:'bb:garden',end_feed:'bb:end_feed',end_balloons:'bb:end_garden',end_stickers:'bb:end_garden'},vow:{"בקבוק": "bb:w_bottle", "בננה": "bb:w_banana", "בבה": "bb:w_doll_c", "ברבור": "bb:w_swan", "בקתה": "bb:w_cabin_c", "בועות": "bb:w_bubbles", "בגדים": "bb:w_swimsuit", "ברק": "bb:w_lightning", "בול": "bb:w_stamp", "בלוט": "bb:w_acorn", "באר": "bb:w_well", "בטן": "bb:w_belly", "ברך": "bb:w_knee", "בהן": "bb:w_toe", "במה": "bb:w_stage_c", "בלרינה": "bb:w_ballerina", "ביגלה": "bb:w_bagel_b", "בורקס": "bb:w_bourekas_c", "בומרנג": "bb:w_boomerang", "אבא": "bb:w_dad", "כבאי": "bb:w_firefighter", "טבח": "bb:w_chef_e", "קביה": "bb:w_cube_d", "דבי": "bb:w_teddy", "מגבעת": "bb:w_hat", "מטבח": "bb:w_kitchen", "המבורגר": "bb:w_hamburger_b", "גמבה": "bb:w_pepper", "קובייה": "bb:w_cube_d", "בצל": "zz:zw_onion", "ברכה": "rr:rw_pool", "ברוז": "rr:rw_duck", "ברוקולי": "rr:rw_broccoli", "ברוש": "ss:sw_cypress", "במבה": "mm:w_bamba", "בלונים": "mm:w_balloons_c", "ברז": "zg:w_faucet", "ביצה": "zz:zw_egg", "בצק": "zz:zw_dough", "בץ": "zz:zw_mud", "אוטובוס": "tt/vo/tw_bus", "רובוט": "tt/vo/tw_robot", "רבה": "rr:rw_jam", "רבוע": "rr:rw_square", "זברה": "rr:rw_zebra", "גרבים": "rr:rw_socks", "עכבר": "rr:rw_mouse", "קרמבו": "rr:rw_krembo", "שבלול": "ss:sw_snail", "שבלת": "ss:sw_wheat", "סבון": "sn:w_soap", "סבא": "sn:w_grandpa", "אצבע": "zz:zw_finger", "בלון": "w_balon", "בטטה": "tt/vo/tw_sweetpotato", "בטנים": "tt/vo/tw_peanuts", "בית": "tt/vo/tw_house", "ביסקויט": "tt/vo/tw_cookie", "טבעת": "tt/vo/tw_ring", "מטבע": "tt/vo/tw_coin", "מחברת": "tt/vo/tw_notebook", "מסיבה": "sn:w_party","מדבקה": "dd:w_sticker","בגד": "dd:w_clothes","ברד": "dd:w_hail_b","גבור": "gg:w_hero"},
-  hello:'הכירו את בּוֹבִּי! מה נשחק היום עם בּוֹבִּי?',g:['מאכילים את בובי','בלונים','האי של בובי'],ic:['ic/bb_feed.png','bal/orange.png','isl/cabin.png']},
+  hello:'הכירו את בּוֹבִּי! מה נשחק היום עם בּוֹבִּי?',g:['מאכילים את בובי','בלונים','האי של בובי'],ic:['ic/bb_feed_s.png','bal/orange.png','isl/cabin.png']},
  m:{name:'מימי',words:MM_WORDS,garden:new Set(["melon", "mango", "matkot", "rake", "sunflower", "gnome", "greenhouse", "lake", "shells", "apples", "camel", "pomegranate", "donkey", "umbrella"]),
   slots:[{f:[0.32,0.58],t:'back'},{f:[0.50,0.55],t:'back'},{f:[0.68,0.58],t:'back'},{f:[0.40,0.66],t:'ground'},{f:[0.55,0.64],t:'ground'},{f:[0.70,0.68],t:'ground'},{f:[0.45,0.76],t:'ground'},{f:[0.62,0.78],t:'ground'},{f:[0.80,0.80],t:'ground'},{f:[0.45,0.90],t:'front'},{f:[0.60,0.88],t:'front'},{f:[0.74,0.92],t:'front'},{f:[0.36,0.82],t:'front'}],
   intro:{feed:'מימי רוצה מטעמים... בואו נאכיל אותה!',balloons:'מימי מחכה לבלונים... מי יתפוצץ ראשון?',stickers:'בואו נקשט את האי של מימי!'},
@@ -2180,11 +2218,11 @@ const ISL={
   vo:0,face:f=>'zz/mon/'+(f.startsWith('p_')?f:'t_'+f)+'.png',allPoses:['p_wave','p_cheer'],poses:{yum:['laugh','grin'],boom:['p_cheer','laugh'],pretty:['p_wave','grin'],drag:['grin','p_wave'],done:['p_cheer','laugh']},mound:'bg/mound.png',hl:/(צ[\u0591-\u05C7]*|ץ)/g,vf:{hello:'zz:hello',feed:'zz:feed',balloons:'zz:balloons',stickers:'zz:garden',end_feed:'zz:end_feed',end_balloons:'rr:end_balloons',end_stickers:'vo_end_garden'},vow:{"צהב": "zz:zw_yellow", "צליל": "zz:zw_tone", "צב": "zz:zw_turtle", "צבי": "zz:zw_deer", "צפרדע": "zz:zw_frog", "צבע": "zz:zw_paint", "ציור": "zz:zw_drawing", "צלחת": "zz:zw_plate", "צמח": "zz:zw_sprout", "צוללת": "zz:zw_submarine", "צמיד": "zz:zw_bracelet", "צמיג": "zz:zw_tire", "צינור": "zz:zw_hose", "צמה": "zz:zw_braid", "צמר": "zz:zw_yarn", "צפצפה": "zz:zw_poplar", "צנחן": "zz:zw_paratrooper", "פיצה": "zz:zw_pizza", "ביצה": "zz:zw_egg", "אצבע": "zz:zw_finger", "חצאית": "zz:zw_skirt", "קצפת": "zz:zw_cream", "בצל": "zz:zw_onion", "מצלמה": "zz:zw_camera", "מצנח": "zz:zw_parachute", "מצופים": "zz:zw_floaties", "נוצה": "zz:zw_feather", "מצפן": "zz:zw_compass", "חציל": "zz:zw_eggplant", "בצק": "zz:zw_dough", "נצן": "zz:zw_bud", "קציצה": "zz:zw_meatballs", "צנצנת": "zz:zw_jar", "פרצוף": "zz:zw_face", "עץ": "zz:zw_tree", "חץ": "zz:zw_arrow", "מיץ": "zz:zw_juice", "קוץ": "zz:zw_thorn", "בץ": "zz:zw_mud", "עציץ": "zz:zw_flowerpot", "צפור": "rr:rw_bird", "ציר": "rr:rw_painter", "צירת": "rr:rw_painter_f", "צריף": "rr:rw_hut", "אוצר": "rr:rw_treasure", "רצפה": "rr:rw_floor", "ליצן": "w_leitzan","לצן": "w_leitzan","צואר": "vv:w_neck_c","צדפים": "mm:w_shells","מגהץ": "gg:w_iron"},
   hello:'זו צִיפִּי! מה תרצו לשחק עם צִיפִּי?',g:['מאכילים את ציפי','בלונים','הגינה של ציפי'],ic:['ic/zz_feed.png','bal/orange.png','isl/farm.png']}};
 
-let CUR=ISL.l;window.__ISLW=()=>Object.fromEntries(Object.entries(ISL).map(([k,v])=>[k,v.words]));
+let CUR=ISL.l;setTimeout(()=>{Object.values(ISL).forEach(I=>{try{const i=new Image();i.src=I.face('grin')}catch(e){}})},4000);window.__ISLW=()=>Object.fromEntries(Object.entries(ISL).map(([k,v])=>[k,v.words]));
 const SNDL={l:'ל',t:'ט/ת',r:'ר',s:'שׁ',x:'ח/כ',u:'נ',p:'פּ',f:'פ',q:'כּ/ק',v:'ו/ב',d:'ד',j:'ג',b:'בּ',m:'מ',g:'ז',n:'ס/שׂ',z:'צ'};
 function setIsland(k){CUR=ISL[k]||ISL.l;{const h=(SNDL[k]||SNDL.l).split('/').map(c=>'<b>'+c+'</b>').join('<i>·</i>');['sndS','sndG'].forEach(i=>{const e=document.getElementById(i);if(e)e.innerHTML=h})}loadGM(ISL[k]?k:'l');WORDS=CUR.words;GARDEN=CUR.garden;SLOTS=CUR.slots;INTRO=CUR.intro;END=CUR.end;
  document.body.classList.toggle('isl-tt',k==='t'||k==='r'||k==='s'||k==='z'||k==='n'||k==='g'||k==='m'||k==='b'||k==='j'||k==='d'||k==='v'||k==='x'||k==='q'||k==='u'||k==='p'||k==='f');document.body.classList.toggle('isl-vv',k==='v');document.body.classList.toggle('isl-kh',k==='x');document.body.classList.toggle('isl-kq',k==='q');document.body.classList.toggle('isl-nn',k==='u');document.body.classList.toggle('isl-ff',k==='f');document.body.classList.toggle('isl-pp',k==='p');document.body.classList.toggle('isl-bb',k==='b');document.body.classList.toggle('isl-dd',k==='d');document.body.classList.toggle('isl-gg',k==='j');document.body.classList.toggle('isl-mm',k==='m');document.body.classList.toggle('isl-sn',k==='n');document.body.classList.toggle('isl-zg',k==='g');document.body.classList.toggle('isl-zz',k==='z');document.body.classList.toggle('isl-rr',k==='r');document.body.classList.toggle('isl-ss',k==='s');(CUR.allPoses||[]).forEach(p=>{const i=new Image();i.src=CUR.face(p)});if(k==='r'){try{abuf('rr/vo/words.mp3');abuf('rr/vo/lines.mp3')}catch(e){}}try{abuf('tt/vo/all.mp3');abuf('vo/endb.mp3');if(k==='s'){abuf('ss/vo/words.mp3');abuf('ss/vo/lines.mp3')}if(k==='z'){abuf('zz/vo/words.mp3')}if(k==='n'){abuf('sn/vo/all.mp3')}if(k==='g'){abuf('zg/vo/all.mp3')}if(k==='m'){abuf('mm/vo/all.mp3')}if(k==='b'){abuf('bb/vo/all.mp3')}if(k==='j'){abuf('gg/vo/all.mp3')}if(k==='v'){abuf('vv/vo/all.mp3');abuf('gg/vo/all.mp3')}if(k==='x'){abuf('kh/vo/all.mp3');abuf('gg/vo/all.mp3')}if(k==='p'){abuf('pp/vo/all.mp3');abuf('gg/vo/all.mp3')}if(k==='f'){abuf('ff/vo/all.mp3');abuf('gg/vo/all.mp3')}if(k==='u'){abuf('nn/vo/all.mp3');abuf('gg/vo/all.mp3')}if(k==='q'){abuf('kq/vo/all.mp3');abuf('gg/vo/all.mp3')}if(k==='d'){abuf('dd/vo/all.mp3');abuf('gg/vo/all.mp3')}if(k==='l'){abuf('vo/all.mp3')}}catch(e){}
- const lw=document.querySelectorAll('.intro .lw img');if(lw[0]){lw[0].src=CUR.face('grin');lw[0].alt=CUR.name}if(lw[1])lw[1].src=CUR.face('grin_blink');
+ const lw=document.querySelectorAll('.intro .lw img');{const box=document.querySelector('.intro .lw');if(box)box.style.visibility='hidden';const g=CUR.face('grin'),gb=CUR.face('grin_blink');const pre=u=>new Promise(r=>{const i=new Image();i.onload=i.onerror=()=>{(i.decode?i.decode():Promise.resolve()).catch(()=>{}).then(r)};i.src=u});Promise.all([pre(g),pre(gb)]).then(()=>{if(lw[0]){lw[0].src=g;lw[0].alt=CUR.name}if(lw[1])lw[1].src=gb;requestAnimationFrame(()=>{if(box)box.style.visibility=''})});setTimeout(()=>{if(box)box.style.visibility=''},2500);setTimeout(()=>{['neutral','blink','open','chew','laugh','grin'].concat(CUR.poses?CUR.allPoses:[]).forEach(f=>{const i=new Image();i.src=CUR.face(f)})},300)}
  const v=document.querySelector('.intro .vo');if(v)v.innerHTML='<small>הקריין אומר:</small>'+CUR.hello;
  document.querySelectorAll('#games .g').forEach((b,i)=>{b.querySelector('img').src=CUR.ic[i];b.lastChild.textContent=CUR.g[i]});
  document.querySelectorAll('img[data-laugh]').forEach(i=>i.src=CUR.face('laugh'));
@@ -2234,7 +2272,7 @@ document.querySelector('.seg[data-k="len"]').addEventListener('click',e=>{const 
 
 /* ---- parent settings modal ---- */
 function psnap(){const o={};document.querySelectorAll('#pset [data-k]').forEach(g=>{o[g.dataset.k]=[...g.querySelectorAll('[aria-pressed=true]')].map(b=>b.dataset.v).join(',')});return o}
-function prestore(o){document.querySelectorAll('#pset [data-k]').forEach(g=>{const v=(o[g.dataset.k]||'').split(',');g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',v.includes(b.dataset.v)))});try{SFX.set(segv('sfx')==='on')}catch(e){}syncLen(segv('len'));summary()}
+function prestore(o){document.querySelectorAll('#pset [data-k]').forEach(g=>{const v=(o[g.dataset.k]||'').split(',');g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',v.includes(b.dataset.v)))});try{SFX.set(true)}catch(e){}syncLen(segv('len'));summary()}
 let PSNAP=null,PPAUSED=false;
 function openSettings(){PSNAP=psnap();PPAUSED=false;if($('game').classList.contains('on')&&!window.PAUSED){$('pauseb').click();PPAUSED=true}summary();$('pmodal').hidden=false}
 function closeSettings(){$('pmodal').hidden=true;if(PPAUSED&&window.PAUSED)$('pauseb').click();PPAUSED=false}
@@ -2268,7 +2306,7 @@ const palm='<svg class="palm" viewBox="0 0 90 120"><path d="M45 120 C40 90 42 60
 function build(){
   const a=$('arena');a.className='arena g-'+game;$('skip').textContent={feed:'החלף קלף',balloons:'הוסף בלון',stickers:'מילה אחרת'}[game];BADD=0;BTARGET=game==='balloons'?Math.min(5,list.length):list.length;$('skip').disabled=false;$('skip').setAttribute('aria-label',game==='balloons'?'הוסף בלון':'');if(game==='balloons')$('skip').innerHTML='';document.body.classList.toggle('bal-on',game==='balloons');
   if(game==='feed')a.innerHTML=cardHTML+sayHTML+luluHTML('lulu');
-  if(game==='balloons'){filtered().forEach(w=>{const im=new Image();im.src=w.img})}
+  if(game==='balloons'){shuf(filtered().filter(w=>!list.some(x=>x.img===w.img))).slice(0,3).forEach(w=>{const im=new Image();im.src=w.img})}
   if(game==='balloons')a.innerHTML=sayHTML+'<div class="balloons" id="bals">'+list.map((w,i)=>`<div class="bal" data-i="${i}"><div class="skin"><img class="rb" src="bal/${BCOL[i%BCOL.length]}.png" alt=""><img class="pic" src="${w.img}" alt=""><b>${hl(w.w)}</b></div></div>`).join('')+'</div>'+luluHTML('mini');
   if(game==='stickers')a.innerHTML='<div class="scene" id="scene"><div class="amb" id="amb"></div><svg class="ring" id="ring"><ellipse/><ellipse class="o"/><ellipse class="d"/></svg><img class="spot" id="spot" alt=""><svg class="pin" id="pin" viewBox="0 0 54 64"><path d="M17 4h20v26h13L27 60 4 30h13z" fill="#FFA45C" stroke="#3B2F2A" stroke-width="3" stroke-linejoin="round"/><path d="M22 9v22" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".6"/></svg></div><div class="big" id="big"><img id="bimg" alt=""><b id="bword"></b></div><div class="hand" id="hand"></div><div class="ghost" id="ghost"><img class="gh" id="gimg" alt=""><svg viewBox="0 0 70 78"><path d="M24 6c5 0 8 4 8 9v22l4-1c3-6 12-5 13 1 4-4 11-2 12 4 4-2 9 1 9 6v14c0 12-9 21-21 21H40c-8 0-14-4-18-10L8 50c-3-4-1-9 3-10 3-1 6 0 8 3l4 5V15c0-5 1-9 1-9z" fill="#FFF4E0" stroke="#3B2F2A" stroke-width="3.5" stroke-linejoin="round"/></svg></div>'+sayHTML+luluHTML('mini');
   if(game==='stickers'){a.insertAdjacentHTML('beforeend','<img class="mound" src="'+CUR.mound+'" alt="" onload="this.parentNode.classList.add(\'mready\')">');requestAnimationFrame(amb)}
@@ -2313,11 +2351,18 @@ $('play').addEventListener('click',()=>{
   list=filtered();if(game==='stickers')list=list.filter(w=>w.sz&&GARDEN.has(w.img.split('/').pop().replace('.png','')));list=shuf(list);if(game==='stickers'){const _a=[],_b=[];let _big=0;list.forEach(w=>{if((w.sz||0)>.19&&_big++>=1)_b.push(w);else _a.push(w)});list=_a.concat(_b)}const _gn=game==='stickers'?(CUR.gn||6):{feed:6,balloons:5}[game];const _pool=list.slice(_gn);list=list.slice(0,_gn);FIRSTP=true;if(game==='stickers')list=assignSlots(list,_pool);good=0;tries=0;updScore();
   if(!list.length){$('err').textContent=game==='stickers'?'אין בגינה מילים שמתאימות להגדרות האלה.':'אין באב-הטיפוס מילים שמתאימות להגדרות האלה.';openSettings();return}
   idx=0;R.askedHow=0;$('dots').innerHTML=Array.from({length:game==='balloons'?Math.min(5,list.length):list.length},()=>'<i></i>').join('');
-  show('game');stop();build();if(game==='stickers'){const keep=list;try{list=assignSlots(keep.map(w=>{const c=Object.assign({},w);delete c.spot;return c}),_pool.filter(w=>(w.sz||0)<=.19).map(w=>{const c=Object.assign({},w);delete c.spot;return c}))}catch(e){list=keep}}$('done').hidden=true;base='grin';face(base);blink();$('rec').disabled=true;$('listen').disabled=true;say(INTRO[game]);vo(CUR.vf[game]);if(game==='feed')requestAnimationFrame(()=>gfit($('lulu')));if(game==='balloons'){startFloat();later(pickMode,3000)}else later(nextWord,3800);
+  show('game');stop();build();if(game==='stickers'){const keep=list;try{list=assignSlots(keep.map(w=>{const c=Object.assign({},w);delete c.spot;return c}),_pool.filter(w=>(w.sz||0)<=.19).map(w=>{const c=Object.assign({},w);delete c.spot;return c}))}catch(e){list=keep}}$('done').hidden=true;base='grin';face(base);blink();$('rec').disabled=true;$('listen').disabled=true;say(INTRO[game]);vo(CUR.vf[game]);if(game==='feed')requestAnimationFrame(()=>gfit($('lulu')));if(game==='balloons'){startFloat();later(pickMode,3000);balReady()}else later(nextWord,3800);
 });
 window.__GW=()=>filtered().filter(w=>w.sz&&GARDEN.has(w.img.split('/').pop().replace('.png','')));window.__AS=(ws,p)=>assignSlots(ws,p);
+
+function balReady(){const a=$('arena');if(!a)return;let ov=document.createElement('div');ov.className='balwait';ov.innerHTML='<img src="'+CUR.face('grin')+'" alt=""><span>מנפחים בלונים…</span>';a.appendChild(ov);
+ const imgs=[...a.querySelectorAll('.bal img,.mound')];const ld=i=>new Promise(r=>{if(i.complete&&i.naturalWidth)return r();i.addEventListener('load',r,{once:true});i.addEventListener('error',r,{once:true})});
+ let done=false;const go=()=>{if(done)return;done=true;ov.classList.add('out');setTimeout(()=>ov.remove(),450)};
+ const t0=performance.now();Promise.all(imgs.map(ld)).then(()=>{const w=Math.max(0,250-(performance.now()-t0));setTimeout(go,w)});setTimeout(go,2600)}
 function resetCtrl(){$('rec').disabled=false;$('rec').classList.remove('live');$('replay').disabled=true;$('parent').classList.remove('on');$('listen').disabled=false}
 function autoRec(ms){later(()=>{if(!busy&&!$('rec').disabled)startRec()},ms)}
+function voBusy(){try{if(VA&&!VA.ended&&!VA.paused)return true;if(window.speechSynthesis&&speechSynthesis.speaking)return true}catch(e){}return false}
+function autoRecVO(ms){const t0=Date.now();later(function tick(){if(busy||$('rec').disabled)return;if(voBusy()&&Date.now()-t0<ms+7000)return later(tick,50);startRec()},ms)}
 function showCard(w){
   const cw=$('cw'),fy=$('fy'),c=$('card');
   cw.style.visibility='hidden';
@@ -2330,8 +2375,8 @@ function nextWord(){
   if(game==='balloons')document.querySelectorAll('.bal').forEach(b=>b.classList.toggle('cur',+b.dataset.i===idx));
   else if(game==='stickers')showBig(w);
   else showCard(w);
-  if(FIRSTP){FIRSTP=false;say('חיזרו אחריי!');later(()=>vo(REPK,1),250);later(()=>{say(w.w);speak(w.w,1)},1500);autoRec(3000)}
-  else{say(w.w);later(()=>speak(w.w,1),350);autoRec(1700)}
+  if(FIRSTP){FIRSTP=false;say('חיזרו אחריי!');later(()=>vo(REPK,1),250);later(()=>{say(w.w);speak(w.w,1)},1500);autoRecVO(1600)}
+  else{say(w.w);later(()=>speak(w.w,1),350);autoRecVO(450)}
 }
 const REPK='rep_a';
 let FIRSTP=false;
@@ -2357,11 +2402,11 @@ function playRec(done){try{if(navigator.audioSession)navigator.audioSession.type
  fetch(LASTREC).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>{const pr=dc.decodeAudioData(b,ok,no);if(pr&&pr.catch)pr.catch(no)})).then(buf=>{const B=boostWav(buf);if(BOOSTED)URL.revokeObjectURL(BOOSTED.url);B.src=LASTREC;BOOSTED=B;go(B)}).catch(e=>{dbg('decode fail '+(e&&e.name||e));play(LASTREC)})}
 function startRec(){
   if(busy)return;busy=true;recMs=segv('len')==='long'?6000:3500;unlockRecEl();try{if(ACX&&ACX.state!=='running')ACX.resume()}catch(e){}
-  SFX.recStart();const r=$('rec');r.style.setProperty('--rl',recMs+'ms');r.classList.remove('live');void r.offsetWidth;r.classList.add('live');r.disabled=false;$('listen').disabled=true;$('replay').disabled=true;$('parent').classList.remove('on');
+  const r=$('rec');r.style.setProperty('--rl',recMs+'ms');r.classList.remove('live');r.disabled=false;$('listen').disabled=true;$('replay').disabled=true;$('parent').classList.remove('on');
   face('neutral');say('מקליטים... עכשיו תורכם!');const f=$('face');f.style.transform='rotate(4deg)';
   let chunks=[],stopped=false,rec=null;if(LASTREC){URL.revokeObjectURL(LASTREC);LASTREC=null}
   let doneRes;RECDONE=new Promise(res=>doneRes=res);
-  getMic().then(st=>{if(stopped){dbg('mic late');doneRes();return}try{const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));rec=MREC=new MediaRecorder(st,mt?{mimeType:mt}:undefined);rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};rec.onstop=()=>{const bl=new Blob(chunks,{type:rec.mimeType||'audio/mp4'});dbg('rec stop '+chunks.length+' chunks '+bl.size+'B '+bl.type);if(bl.size){LASTREC=URL.createObjectURL(bl);window.__LR=LASTREC}doneRes()};rec.start();dbg('rec start '+(rec.mimeType||mt));r.classList.remove('live');void r.offsetWidth;r.classList.add('live');later(fin,recMs)}catch(e){dbg('rec err '+e);rec=null;doneRes();fin()}}).catch(e=>{dbg('mic denied '+(e&&e.name));doneRes();if(!stopped){say('צריך לאשר את המיקרופון');fin()}});
+  getMic().then(st=>{if(stopped){dbg('mic late');doneRes();return}try{const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));rec=MREC=new MediaRecorder(st,mt?{mimeType:mt}:undefined);rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};rec.onstop=()=>{const bl=new Blob(chunks,{type:rec.mimeType||'audio/mp4'});dbg('rec stop '+chunks.length+' chunks '+bl.size+'B '+bl.type);if(bl.size){LASTREC=URL.createObjectURL(bl);window.__LR=LASTREC}doneRes()};rec.start();dbg('rec start '+(rec.mimeType||mt));SFX.recStart();r.classList.add('live');later(fin,recMs)}catch(e){dbg('rec err '+e);rec=null;doneRes();fin()}}).catch(e=>{dbg('mic denied '+(e&&e.name));doneRes();if(!stopped){say('צריך לאשר את המיקרופון');fin()}});
   const fin=()=>{if(window.RECFIN!==fin)return;window.RECFIN=null;stopped=true;SFX.recEnd();r.classList.remove('live');f.style.transform='';base='grin';face(base);
     try{if(rec&&rec.state!=='inactive')rec.stop();else if(!rec)doneRes()}catch(e){doneRes()}
     r.disabled=true;const rp=$('replay');rp.classList.add('playing');say('שומעים את עצמכם...');
@@ -2369,7 +2414,7 @@ function startRec(){
 }
 $('rec').addEventListener('click',()=>{if(window.RECFIN){window.RECFIN();return}startRec()});
 $('replay').addEventListener('click',()=>{const b=$('replay');unlockRecEl();b.classList.add('playing');playRec(()=>b.classList.remove('playing'))});
-$('again').addEventListener('click',()=>{SFX.again();tries++;updScore();resetCtrl();face('grin');sayvo('again');later(()=>speak(list[idx].w,1),1500);autoRec(2800)});
+$('again').addEventListener('click',()=>{SFX.again();tries++;updScore();resetCtrl();face('grin');sayvo('again');later(()=>speak(list[idx].w,1),1500);autoRecVO(1600)});
 $('skip').addEventListener('click',()=>{if(busy&&!dragOn&&game!=='balloons')return;dragOn=false;
  if(game==='balloons'){if(BADD>=3)return;let pool=filtered().filter(w=>!list.some(x=>x.img===w.img));if(!pool.length)return;
   const mid=busy||BL.some(o=>o.held&&!o.done);if(!mid){stop();blink()}
