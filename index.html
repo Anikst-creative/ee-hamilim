@@ -407,7 +407,7 @@ img:not([src]),img[src=""]{visibility:hidden}
 @keyframes hand{0%{opacity:0;transform:translate(0,0)}15%{opacity:1;transform:translate(0,0) scale(.85)}75%{opacity:1;transform:translate(var(--hx),var(--hy)) scale(.85)}100%{opacity:0;transform:translate(var(--hx),var(--hy))}}
 </style>
 <section class="scr" id="game">
-  <div class="top"><button class="homeb" data-to="start" aria-label="יציאה"><img src="ui/home.png" alt=""></button><span class="score" id="score">להורה: 0/0</span><div class="dots" id="dots"></div></div>
+  <div class="top"><button class="homeb" data-to="start" aria-label="חזרה"><img src="ui/back.png" alt=""></button><button class="pauseb" id="pauseb" aria-label="השהיה"><img class="pz-pause" src="ui/pause.png" alt=""><img class="pz-play" src="ui/resume.png" alt=""></button><span class="score" id="score">להורה: 0/0</span><div class="dots" id="dots"></div></div>
   <div class="arena" id="arena"></div>
   <div class="ctrl">
     <div class="kid">
@@ -636,17 +636,18 @@ function scat(w){if(w.t)return w.t;const b=w.img.split('/').pop().replace('.png'
 function sdep(y){return Math.min(1.2,Math.max(.8,.8+(y-.5)))}
 const SFALL={water:['water','ground','front','back'],back:['back','ground','front'],ground:['ground','front','back'],front:['front','ground','back'],tree:['tree','back','ground']};
 window.__L=()=>list;function monBox(){try{const sc=$('scene'),l=$('lulu');if(!sc||!l)return null;const s=sc.getBoundingClientRect(),r=l.getBoundingClientRect(),g=geo();if(!r.width)return null;const fx=x=>(x-s.left-g.ox)/g.dw,fy=y=>(y-s.top-g.oy)/g.dh;return[fx(r.left)-.03,fy(r.top)-.03,fx(r.right)+.03,fy(r.bottom)+.03]}catch(e){return null}}
-function assignSlots(ws,pool){const free=shuf(SLOTS.filter(s=>s.t!=='water')),out=[],done=[];let MB=monBox();if(MB&&!(MB.every(isFinite)&&MB[2]-MB[0]<.45&&MB[3]-MB[1]<.9&&MB[2]>MB[0]))MB=null;window.__MB=MB;
+function assignSlots(ws,pool){const free=shuf(SLOTS.filter(s=>s.t!=='water')),out=[],done=[];let MB=monBox();if(MB&&!(MB.every(isFinite)&&MB[2]-MB[0]<.8&&MB[3]-MB[1]<1.3&&MB[2]>MB[0]))MB=null;window.__MB=MB;
  let ASP=1.15;const box=(f,sz)=>{const w=Math.max(sz,.05)*1.06,hh=w*ASP*16/9;return[f[0]-w/2,f[1]-hh*.62,f[0]+w/2,f[1]+hh*.38]};
  const ov=(a,b)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]));
- const fit=(f,sz)=>{const _z=Math.max(sz||.08,.05),_h=_z*ASP*16/9;return[Math.min(Math.max(f[0],_z/2+.02),1-_z/2-.02),Math.min(Math.max(f[1],_h*.62+.03),.97-_h*.42)]};
- const place=w=>{try{ASP=(window.__ASP&&window.__ASP(w.img))||1.15}catch(e){ASP=1.15}for(const k of [1,.86,.74,.64,.55]){const sz=(w.sz||.08)*k;let best=null,bs=1e9,bj=-1;
+ let TOL=.06;let V=[0,0,1,1];try{const sc=$('scene'),G=geo();if(sc&&sc.clientWidth&&G.dw)V=[Math.max(0,-G.ox/G.dw),Math.max(0,-G.oy/G.dh),Math.min(1,(sc.clientWidth-G.ox)/G.dw),Math.min(1,(sc.clientHeight-G.oy)/G.dh)]}catch(e){}window.__V=V;
+ const fit=(f,sz)=>{const _z=Math.max(sz||.08,.05),_h=_z*ASP*16/9;return[Math.min(Math.max(f[0],V[0]+_z/2+.02),V[2]-_z/2-.02),Math.min(Math.max(f[1],V[1]+_h*.62+.03),V[3]-.03-_h*.42)]};
+ const place=w=>{try{ASP=(window.__ASP&&window.__ASP(w.img))||1.15}catch(e){ASP=1.15}for(const k of [1,.86,.74,.64,.55,.48]){const sz=(w.sz||.08)*k;let best=null,bs=1e9,bj=-1;
   free.forEach((s,j)=>{if((w.t==='tree')!==(s.t==='tree')&&free.some(q=>(w.t==='tree')===(q.t==='tree')))return;
    for(const dx of [0,-.04,.04])for(const dy of [0,-.02,.02]){const f=fit([s.f[0]+dx,s.f[1]+dy],sz);const b=box(f,sz);if(MB&&ov(b,MB)>0)continue;const sc=done.reduce((t,d)=>t+ov(b,d),0)+(Math.abs(dx)+Math.abs(dy))*1e-4;if(sc<bs){bs=sc;best=f;bj=j}}});
-  if(!best)continue;const b=box(best,sz);const area=(b[2]-b[0])*(b[3]-b[1]);if(bs>area*.06)continue;
+  if(!best)continue;const b=box(best,sz);const area=(b[2]-b[0])*(b[3]-b[1]);if(bs>area*TOL)continue;
   free.splice(bj,1);done.push(b);return Object.assign({},w,{spot:best,sz:w.sz?sz:w.sz})}return null};
  ws.map((w,i)=>[w,i]).sort((a,b)=>(b[0].sz||0)-(a[0].sz||0)).forEach(([w,i])=>{const p=place(w);if(p)out[i]=p});
- const r=out.filter(Boolean);for(const w of (pool||[])){if(r.length>=ws.length||!free.length)break;const p=place(w);if(p)r.push(p)}return r}
+ const r=out.filter(Boolean);const rest=(pool||[]).slice().sort((a,b)=>(a.sz||0)-(b.sz||0));for(const w of rest){if(r.length>=ws.length||!free.length)break;const p=place(w);if(p)r.push(p)}if(r.length<Math.min(4,ws.length)){TOL=.22;for(const w of ws.filter((w,i)=>!out[i]).concat(rest).sort((a,b)=>(a.sz||0)-(b.sz||0))){if(r.length>=Math.min(4,ws.length)||!free.length)break;if(r.some(x=>x.img===w.img))continue;const p=place(w);if(p)r.push(p)}}return r}
 const shuf=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
 let INTRO={feed:'לולו לא אכלה כל הלילה... עזרו לה לנשנש!',balloons:'עזרו ללולו לפוצץ את הבלונים!',stickers:'הגינה של לולו ריקה... בואו נמלא אותה!'};
 let END={feed:['וואו! לולו שבעה!','הקריין: כל הכבוד! לולו אכלה הכול.'],balloons:['וואו! כל הבלונים התפוצצו!','הקריין: איזה כיף! לולו צוחקת מכל בלון.'],stickers:['וואו! איזו גינה יפה!','הקריין: כל הכבוד! מילאתם את הגינה של לולו.']};
@@ -2151,10 +2152,10 @@ setInterval(()=>{const l=document.querySelector('#mapLulu .bl');if(!l)return;l.s
 setInterval(()=>{document.querySelectorAll('.mapBlink .bl').forEach(l=>{l.style.opacity=1;setTimeout(()=>l.style.opacity=0,150)})},4100);
 
 let good=0,tries=0,recMs=2000,T=[],list=[],idx=0,busy=false,base='neutral',game='feed',faces=[],R={};
-const later=(f,ms)=>T.push(setTimeout(f,ms));
+const TT=window.__TT=new Set();window.PAUSED=false;const later=(f,ms)=>{const ob={f,due:Date.now()+ms};const run=()=>{TT.delete(ob);ob.f()};ob.run=run;ob.id=setTimeout(run,ms);T.push(ob.id);TT.add(ob)};
 function gfit(L){if(!L||L.dataset.fit)return;const AH=(L.closest('.arena')||L.parentNode).clientHeight,h=L.offsetHeight;const fit=h?Math.max(.7,Math.min(1,(AH-30)/(h*1.3))):1;L.dataset.fit=fit;L.style.setProperty('--g',fit)}
 function gsh(p){let s=p._s;if(!s){s=document.createElement('div');s.className='gsh';p.before(s);p._s=s}const w=p.offsetWidth,h=p.offsetHeight;if(!w||!h)return;s.style.left=p.style.left;s.style.top=(parseFloat(p.style.top)+h*.38-Math.min(w,h)*.03)+'px';s.style.width=(w*.9)+'px';s.style.height=Math.max(10,w*.16)+'px'}
-function stop(){T.forEach(clearTimeout);T=[];busy=false}
+function stop(){T.forEach(clearTimeout);TT.forEach(o=>clearTimeout(o.id));T=[];TT.clear();busy=false}
 let MAPX=null;function show(id){const W=document.querySelector('#map .world'),M=document.getElementById('map');if(W&&M&&M.classList.contains('on'))MAPX=W.scrollLeft;document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo(0,0);if(id==='map'&&W&&MAPX!==null){const x=MAPX;W.scrollLeft=x;requestAnimationFrame(()=>{W.scrollLeft=x;setTimeout(()=>{W.scrollLeft=x},60)})}if(id!=='game')stop()}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-to]');if(!t)return;const isl=t.classList.contains('isle')&&t.dataset.to==='start';if(isl)setIsland(t.dataset.isl||'l');show(t.dataset.to);if(isl){yay();setTimeout(()=>vo(CUR.vf.hello),1100)}});
 let LASTY=-1;function yay(){try{if(!SFX.on)return;let i;do{i=Math.random()*6|0}while(i===LASTY);LASTY=i;const a=new Audio('sfx/yay'+(i+1)+'.mp3');a.volume=.8;a.play().catch(()=>{})}catch(e){}}
@@ -2320,7 +2321,7 @@ function startFloat(){const a=$('arena'),W=a.clientWidth,H=a.clientHeight;
   BL.forEach(b=>b.x=lane(b));cancelAnimationFrame(raf);let t0=performance.now();
   const tick=t=>{const dt=Math.min(.05,(t-t0)/1000);t0=t;if(!$('bals')||!$('game').classList.contains('on')){raf=0;return}
     const H=a.clientHeight,W=a.clientWidth;
-    BL.forEach(b=>{if(b.done)return;if(!b.held){b.y-=b.v*dt*(busy?.45:1);if(b.y<-b.el.offsetHeight-20){b.y=H+30;b.x=lane(b)}}
+    BL.forEach(b=>{if(b.done||window.PAUSED)return;if(!b.held){b.y-=b.v*dt*(busy?.45:1);if(b.y<-b.el.offsetHeight-20){b.y=H+30;b.x=lane(b)}}
       const sw=b.held?b.ofs+Math.sin((t-b.t0)/700)*6:Math.sin(t/900+b.ph)*14,bob=b.held?Math.sin((t-b.t0)/900)*5:0;b.el.style.transform=`translate(${(b.x+sw).toFixed(1)}px,${(b.y+bob).toFixed(1)}px)`});
     raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick)}
 function lane(b){const W=$('arena').clientWidth,bw=b.el.offsetWidth||120;let x,tries=0;
@@ -2592,16 +2593,50 @@ $('replayAll').addEventListener('click',()=>$('play').click());
 </style>
 
 
+<style id="smallGarden">@media (max-height:600px){#game .cardwrap{top:8px;left:8px}#game .card{width:96px;padding:7px 7px 3px;border-radius:16px}#game .card b{font-size:19px}#game .card img{height:62px}#game .g-stickers .mini{transform:scale(.78);transform-origin:100% 100%}}</style>
 <style id="recStop">
 .kb.mic .ic-stop{display:none}
 .kb.mic.live .ic:not(.ic-stop){display:none}
 .kb.mic.live .ic-stop{display:block}
-#game .parent{background:transparent;padding:4px 6px;gap:10px;opacity:.85}
-#game .pbig{width:58px;height:58px}
-#game .skip{min-height:34px;font-size:13px;padding:0 10px;border-width:1.5px;color:var(--soft)}
+#game .lenbox{display:none!important}
+#game .ctrl{position:relative;justify-content:center}
+#game .parent{position:absolute;left:22px;top:50%;translate:0 -50%;background:transparent;padding:0;gap:6px;flex-direction:column;align-items:center;opacity:.9}
+#game .parent .pbig{width:46px;height:46px}
+#game .parent>.pbig{order:0}
+#game .parent{display:grid;grid-template-columns:auto auto;gap:6px 8px;justify-items:center}
+#game .parent .skip{grid-column:1/-1;border:0;background:none;min-height:0;padding:2px 4px;font-size:13px;color:var(--soft);text-decoration:underline;text-underline-offset:3px}
 #game .ptag{display:none}
-@media (orientation:landscape) and (max-height:600px){#game .pbig{width:42px;height:42px}}
+@media (orientation:landscape) and (max-height:600px){#game .parent{position:static;translate:none}#game .parent .pbig{width:38px;height:38px}}
 </style>
+
+<div id="pauseov" hidden></div>
+<style id="pauseCss">
+.pauseb{border:0;background:none;padding:0;width:46px;height:46px;opacity:.9;filter:drop-shadow(0 2px 0 rgba(0,0,0,.08));position:relative;z-index:95}
+.pauseb img{width:100%;height:100%;display:block}
+.pauseb .pz-play{display:none}
+#game.paused .pauseb .pz-pause{display:none}
+#game.paused .pauseb .pz-play{display:block}
+#game.paused .pauseb{opacity:1;animation:pzPulse 1.4s ease-in-out infinite!important;animation-play-state:running!important}
+@keyframes pzPulse{50%{transform:scale(1.12)}}
+#pauseov{position:fixed;inset:0;z-index:90;background:rgba(58,42,26,.22)}
+#pauseov[hidden]{display:none}
+#game.paused .top{position:relative;z-index:95}
+#game.paused *:not(.pauseb),#game.paused *::before,#game.paused *::after{animation-play-state:paused!important}
+@media (orientation:landscape) and (max-height:600px){#game .pauseb{width:32px;height:32px}}
+</style>
+<script>
+(()=>{const g=document.getElementById('game'),ov=document.getElementById('pauseov'),pb=document.getElementById('pauseb');let pausedAudio=[];
+const gv=n=>{try{return eval(n)}catch(e){return null}};
+function pause(){if(window.PAUSED)return;window.PAUSED=true;const now=Date.now();window.__TT.forEach(o=>{clearTimeout(o.id);o.rem=Math.max(0,o.due-now)});
+ pausedAudio=[];['VA','RECA'].forEach(n=>{const a=gv(n);if(a&&!a.paused){a.pause();pausedAudio.push(a)}});document.querySelectorAll('audio').forEach(a=>{if(!a.paused){a.pause();pausedAudio.push(a)}});try{speechSynthesis.pause()}catch(e){}
+ g.classList.add('paused');ov.hidden=false;pb.setAttribute('aria-label','ממשיכים')}
+function resume(){if(!window.PAUSED)return;window.PAUSED=false;const now=Date.now();window.__TT.forEach(o=>{o.due=now+o.rem;o.id=setTimeout(o.run,o.rem)});
+ pausedAudio.forEach(a=>{try{a.play()}catch(e){}});pausedAudio=[];try{speechSynthesis.resume()}catch(e){}g.classList.remove('paused');ov.hidden=true;pb.setAttribute('aria-label','השהיה')}
+pb.addEventListener('click',e=>{e.stopPropagation();window.PAUSED?resume():pause()});
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.homeb')&&window.PAUSED)resume()},true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&g.classList.contains('on'))pause()});
+})();
+</script>
 <script>if('serviceWorker' in navigator)window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(r=>{const go=()=>{const w=r.active||r.waiting||r.installing;if(w)w.postMessage('warm')};setTimeout(go,8000)}).catch(()=>{})})</script>
 </body>
 </html>
