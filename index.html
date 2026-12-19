@@ -411,13 +411,13 @@ img:not([src]),img[src=""]{visibility:hidden}
   <div class="arena" id="arena"></div>
   <div class="ctrl">
     <div class="kid">
-      <button class="kb listen" id="listen" aria-label="שומעים את המילה"><img class="ic" src="ui/speaker.png" alt=""><span>שומעים</span></button>
-      <button class="kb mic" id="rec" aria-label="מקליטים"><svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="43.3" pathLength="100"/></svg><img class="ic" src="ui/mic.png" alt=""><span>מדברים</span></button>
+      <button class="kb listen" id="listen" aria-label="שומעים את המילה"><img class="ic" src="ui/speaker.png" alt=""><span>שומעים את המילה</span></button>
+      <button class="kb mic" id="rec" aria-label="מקליטים"><svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="43.3" pathLength="100"/></svg><img class="ic" src="ui/mic.png" alt=""><img class="ic ic-stop" src="ui/stop.png" alt=""><span>מדברים</span></button>
       <button class="kb replay" id="replay" aria-label="שומעים את עצמי" disabled><img class="ic" src="ui/replay.png" alt=""><span>שומעים את עצמי</span></button>
     </div>
     <div class="lenbox"><span class="glab">משך ההקלטה</span><div class="seg glen" id="glen" aria-label="משך הקלטה"><button data-v="short" aria-pressed="true">קצרה</button><button data-v="long" aria-pressed="false">ארוכה</button></div></div>
     <div class="parent" id="parent">
-      <span class="ptag">להורה</span>
+      
       <button class="pbig no" id="again" aria-label="עוד לא"><img src="ui/no.png" alt=""></button>
       <button class="pbig yes" id="ok" aria-label="נכון"><img src="ui/ok.png" alt=""></button>
       <button class="skip" id="skip">מילה אחרת</button>
@@ -636,14 +636,14 @@ function scat(w){if(w.t)return w.t;const b=w.img.split('/').pop().replace('.png'
 function sdep(y){return Math.min(1.2,Math.max(.8,.8+(y-.5)))}
 const SFALL={water:['water','ground','front','back'],back:['back','ground','front'],ground:['ground','front','back'],front:['front','ground','back'],tree:['tree','back','ground']};
 window.__L=()=>list;function monBox(){try{const sc=$('scene'),l=$('lulu');if(!sc||!l)return null;const s=sc.getBoundingClientRect(),r=l.getBoundingClientRect(),g=geo();if(!r.width)return null;const fx=x=>(x-s.left-g.ox)/g.dw,fy=y=>(y-s.top-g.oy)/g.dh;return[fx(r.left)-.03,fy(r.top)-.03,fx(r.right)+.03,fy(r.bottom)+.03]}catch(e){return null}}
-function assignSlots(ws,pool){const free=shuf(SLOTS.filter(s=>s.t!=='water')),out=[],done=[];const MB=monBox();
+function assignSlots(ws,pool){const free=shuf(SLOTS.filter(s=>s.t!=='water')),out=[],done=[];let MB=monBox();if(MB&&!(MB.every(isFinite)&&MB[2]-MB[0]<.45&&MB[3]-MB[1]<.9&&MB[2]>MB[0]))MB=null;window.__MB=MB;
  let ASP=1.15;const box=(f,sz)=>{const w=Math.max(sz,.05)*1.06,hh=w*ASP*16/9;return[f[0]-w/2,f[1]-hh*.62,f[0]+w/2,f[1]+hh*.38]};
  const ov=(a,b)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]));
  const fit=(f,sz)=>{const _z=Math.max(sz||.08,.05),_h=_z*ASP*16/9;return[Math.min(Math.max(f[0],_z/2+.02),1-_z/2-.02),Math.min(Math.max(f[1],_h*.62+.03),.97-_h*.42)]};
- const place=w=>{try{ASP=(window.__ASP&&window.__ASP(w.img))||1.15}catch(e){ASP=1.15}for(const k of [1,.86,.74]){const sz=(w.sz||.08)*k;let best=null,bs=1e9,bj=-1;
+ const place=w=>{try{ASP=(window.__ASP&&window.__ASP(w.img))||1.15}catch(e){ASP=1.15}for(const k of [1,.86,.74,.64,.55]){const sz=(w.sz||.08)*k;let best=null,bs=1e9,bj=-1;
   free.forEach((s,j)=>{if((w.t==='tree')!==(s.t==='tree')&&free.some(q=>(w.t==='tree')===(q.t==='tree')))return;
-   for(const dx of [0,-.05,.05,-.1,.1,-.15,.15,-.2,.2])for(const dy of [0,-.03,.03,.06]){const f=fit([s.f[0]+dx,s.f[1]+dy],sz);const b=box(f,sz);if(MB&&ov(b,MB)>0)continue;const sc=done.reduce((t,d)=>t+ov(b,d),0)+(Math.abs(dx)+Math.abs(dy))*1e-4;if(sc<bs){bs=sc;best=f;bj=j}}});
-  if(!best)continue;const b=box(best,sz);const area=(b[2]-b[0])*(b[3]-b[1]);if(bs>area*.03)continue;
+   for(const dx of [0,-.04,.04])for(const dy of [0,-.02,.02]){const f=fit([s.f[0]+dx,s.f[1]+dy],sz);const b=box(f,sz);if(MB&&ov(b,MB)>0)continue;const sc=done.reduce((t,d)=>t+ov(b,d),0)+(Math.abs(dx)+Math.abs(dy))*1e-4;if(sc<bs){bs=sc;best=f;bj=j}}});
+  if(!best)continue;const b=box(best,sz);const area=(b[2]-b[0])*(b[3]-b[1]);if(bs>area*.06)continue;
   free.splice(bj,1);done.push(b);return Object.assign({},w,{spot:best,sz:w.sz?sz:w.sz})}return null};
  ws.map((w,i)=>[w,i]).sort((a,b)=>(b[0].sz||0)-(a[0].sz||0)).forEach(([w,i])=>{const p=place(w);if(p)out[i]=p});
  const r=out.filter(Boolean);for(const w of (pool||[])){if(r.length>=ws.length||!free.length)break;const p=place(w);if(p)r.push(p)}return r}
@@ -2231,7 +2231,7 @@ function speak(t,q){const k=(CUR.vow||VOW)[t.replace(/[֑-ׇ]/g,'')];if(k)return
 function bounce(cls){const b=$('body');b.classList.remove('bite','hop');void b.offsetWidth;b.classList.add(cls)}
 
 $('play').addEventListener('click',()=>{
-  list=filtered();if(game==='stickers')list=list.filter(w=>w.sz&&GARDEN.has(w.img.split('/').pop().replace('.png','')));list=shuf(list);const _gn=game==='stickers'?(CUR.gn||6):{feed:6,balloons:5}[game];const _pool=list.slice(_gn);list=list.slice(0,_gn);FIRSTP=true;if(game==='stickers')list=assignSlots(list,_pool);good=0;tries=0;updScore();
+  list=filtered();if(game==='stickers')list=list.filter(w=>w.sz&&GARDEN.has(w.img.split('/').pop().replace('.png','')));list=shuf(list);if(game==='stickers'){const _a=[],_b=[];let _big=0;list.forEach(w=>{if((w.sz||0)>.19&&_big++>=1)_b.push(w);else _a.push(w)});list=_a.concat(_b)}const _gn=game==='stickers'?(CUR.gn||6):{feed:6,balloons:5}[game];const _pool=list.slice(_gn);list=list.slice(0,_gn);FIRSTP=true;if(game==='stickers')list=assignSlots(list,_pool);good=0;tries=0;updScore();
   if(!list.length){$('err').textContent=game==='stickers'?'אין בגינה מילים שמתאימות להגדרות האלה.':'אין באב-הטיפוס מילים שמתאימות להגדרות האלה.';$('pset').open=true;return}
   idx=0;R.askedHow=0;$('dots').innerHTML=Array.from({length:game==='balloons'?Math.min(5,list.length):list.length},()=>'<i></i>').join('');
   show('game');stop();build();if(game==='stickers'){const keep=list;try{list=assignSlots(keep.map(w=>{const c=Object.assign({},w);delete c.spot;return c}))}catch(e){list=keep}}$('done').hidden=true;base='grin';face(base);blink();$('rec').disabled=true;$('listen').disabled=true;say(INTRO[game]);vo(CUR.vf[game]);if(game==='feed')requestAnimationFrame(()=>gfit($('lulu')));if(game==='balloons'){startFloat();later(pickMode,3000)}else later(nextWord,3800);
@@ -2261,16 +2261,16 @@ async function getMic(){if(MIC&&MIC.active)return MIC;try{if(navigator.audioSess
 function playRec(done){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}if(!LASTREC){later(done,1400);return}try{if(RECA){RECA.pause()}RECA=new Audio(LASTREC);RECA.onended=()=>done&&done();RECA.onerror=()=>done&&done();RECA.play().catch(()=>later(done,800))}catch(e){later(done,1400)}}
 function startRec(){
   if(busy)return;busy=true;recMs=segv('len')==='long'?6000:3500;
-  SFX.recStart();const r=$('rec');r.style.setProperty('--rl',recMs+'ms');r.classList.remove('live');void r.offsetWidth;r.classList.add('live');r.disabled=true;$('listen').disabled=true;$('replay').disabled=true;$('parent').classList.remove('on');
+  SFX.recStart();const r=$('rec');r.style.setProperty('--rl',recMs+'ms');r.classList.remove('live');void r.offsetWidth;r.classList.add('live');r.disabled=false;$('listen').disabled=true;$('replay').disabled=true;$('parent').classList.remove('on');
   face('neutral');say('מקליטים... עכשיו תורכם!');const f=$('face');f.style.transform='rotate(4deg)';
   let chunks=[];
   getMic().then(st=>{try{const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));MREC=new MediaRecorder(st,mt?{mimeType:mt}:undefined);MREC.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};MREC.onstop=()=>{if(chunks.length){if(LASTREC)URL.revokeObjectURL(LASTREC);LASTREC=URL.createObjectURL(new Blob(chunks,{type:MREC.mimeType||'audio/mp4'}));window.__LR=LASTREC}};MREC.start()}catch(e){MREC=null}}).catch(()=>{MREC=null});
-  later(()=>{SFX.recEnd();r.classList.remove('live');f.style.transform='';base='grin';face(base);
+  const fin=()=>{if(window.RECFIN!==fin)return;window.RECFIN=null;SFX.recEnd();r.classList.remove('live');f.style.transform='';base='grin';face(base);
     try{if(MREC&&MREC.state!=='inactive')MREC.stop()}catch(e){}
-    const rp=$('replay');rp.classList.add('playing');say('שומעים את עצמכם...');
-    later(()=>playRec(()=>{rp.classList.remove('playing');r.disabled=false;busy=false;rp.disabled=false;$('listen').disabled=false;$('parent').classList.add('on');say('איך היה?');if(!R.askedHow){R.askedHow=1;vo('vo_how_was_it')}}),250)},recMs);
+    r.disabled=true;const rp=$('replay');rp.classList.add('playing');say('שומעים את עצמכם...');
+    later(()=>playRec(()=>{rp.classList.remove('playing');r.disabled=false;busy=false;rp.disabled=false;$('listen').disabled=false;$('parent').classList.add('on');say('איך היה?');if(!R.askedHow){R.askedHow=1;vo('vo_how_was_it')}}),250)};window.RECFIN=fin;later(fin,recMs);
 }
-$('rec').addEventListener('click',startRec);
+$('rec').addEventListener('click',()=>{if(window.RECFIN){window.RECFIN();return}startRec()});
 $('replay').addEventListener('click',()=>{const b=$('replay');b.classList.add('playing');playRec(()=>b.classList.remove('playing'))});
 $('again').addEventListener('click',()=>{SFX.again();tries++;updScore();resetCtrl();face('grin');sayvo('again');later(()=>speak(list[idx].w,1),1500);autoRec(2800)});
 $('skip').addEventListener('click',()=>{if(busy&&!dragOn&&game!=='balloons')return;dragOn=false;
@@ -2591,6 +2591,17 @@ $('replayAll').addEventListener('click',()=>$('play').click());
 @keyframes monTap{0%{transform:scale(1)}40%{transform:scale(1.08,.92)}70%{transform:translateY(-8%) scale(.96,1.05)}100%{transform:none}}
 </style>
 
+
+<style id="recStop">
+.kb.mic .ic-stop{display:none}
+.kb.mic.live .ic:not(.ic-stop){display:none}
+.kb.mic.live .ic-stop{display:block}
+#game .parent{background:transparent;padding:4px 6px;gap:10px;opacity:.85}
+#game .pbig{width:58px;height:58px}
+#game .skip{min-height:34px;font-size:13px;padding:0 10px;border-width:1.5px;color:var(--soft)}
+#game .ptag{display:none}
+@media (orientation:landscape) and (max-height:600px){#game .pbig{width:42px;height:42px}}
+</style>
 <script>if('serviceWorker' in navigator)window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(r=>{const go=()=>{const w=r.active||r.waiting||r.installing;if(w)w.postMessage('warm')};setTimeout(go,8000)}).catch(()=>{})})</script>
 </body>
 </html>
