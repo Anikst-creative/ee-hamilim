@@ -141,16 +141,16 @@ function pcmWav(bufs,sr){let n=0;bufs.forEach(b=>n+=b.length);if(!n)return null;
  return URL.createObjectURL(new Blob([out],{type:'audio/wav'}))}
 function record(idx,done){const btn=$b('sbRec');let chunks=[],rec=null,fin=false,pcm=[],node=null,srcN=null,sr=44100,rate=0,finished=false;
  const finish=u=>{if(finished)return;finished=true;try{node&&node.disconnect();srcN&&srcN.disconnect()}catch(e){}relMic();if(u){if(RECS[idx])URL.revokeObjectURL(RECS[idx]);RECS[idx]=u}rlog('done '+(u?'ok':'EMPTY'));done(u||null)};
- const fromPcm=why=>{let pk=0;pcm.forEach(b=>{for(let i=0;i<b.length;i+=8){const v=Math.abs(b[i]);if(v>pk)pk=v}});const u=pcmWav(pcm,sr);rlog('pcm '+why+' '+pcm.length+' bufs peak='+pk.toFixed(4));finish(u)};
+ const pcmPeak=()=>{let pk=0;pcm.forEach(b=>{for(let i=0;i<b.length;i+=8){const v=Math.abs(b[i]);if(v>pk)pk=v}});return pk};const fromPcm=why=>{const pk=pcmPeak();const u=pcmWav(pcm,sr);rlog('pcm '+why+' '+pcm.length+' bufs peak='+pk.toFixed(4));finish(u)};
  const stop=()=>{if(fin)return;fin=true;recStop=null;btn.classList.remove('live');rlog('stop rec='+(rec&&rec.state)+' chunks='+chunks.length+' pcm='+pcm.length);
-  let ok=false;try{if(rec&&rec.state!=='inactive'){try{rec.requestData()}catch(e){}rec.stop();ok=true}}catch(e){rlog('stopErr '+e)}
+  let ok=false;try{if(rec&&rec.state!=='inactive'){rec.stop();ok=true}}catch(e){rlog('stopErr '+e)}
   if(!ok){fromPcm('norec');return}setTimeout(()=>{if(!finished)fromPcm('timeout')},2500);sfx('recEnd')};recStop=stop;
  mic().then(s=>{if(fin){relMic();return}rlog('mic ok tracks='+s.getAudioTracks().map(t=>t.readyState+(t.muted?'/muted':'')).join(','));
   try{const C=acx();if(C){sr=C.sampleRate;srcN=C.createMediaStreamSource(s);node=C.createScriptProcessor(4096,1,1);node.onaudioprocess=e=>{if(!fin&&rate)pcm.push(new Float32Array(e.inputBuffer.getChannelData(0)))};const g0=C.createGain();g0.gain.value=0;srcN.connect(node);node.connect(g0);g0.connect(C.destination);rlog('ctx '+C.state)}}catch(e){rlog('pcmErr '+e)}
   try{const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));rec=new MediaRecorder(s,mt?{mimeType:mt}:undefined);
    rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
-   rec.onstop=()=>{setTimeout(()=>{if(finished)return;rlog('onstop chunks='+chunks.length);if(!chunks.length){fromPcm('nochunks');return}const b=new Blob(chunks,{type:rec.mimeType||'audio/mp4'});boost(b).then(u=>finish(u))},150)}}catch(e){rlog('mrErr '+e);rec=null}
-  sfx('tap');setTimeout(()=>{if(fin)return;rate=1;try{rec&&rec.start(1000)}catch(e){rlog('startErr '+e);rec=null}btn.style.setProperty('--rl',REC_MS+'ms');btn.classList.add('live');face('t_neutral');setTimeout(stop,REC_MS)},350)
+   rec.onstop=()=>{setTimeout(()=>{if(finished)return;rlog('onstop chunks='+chunks.length);if(!chunks.length||pcmPeak()>.002){fromPcm(chunks.length?'pref':'nochunks');return}const b=new Blob(chunks,{type:rec.mimeType||'audio/mp4'});boost(b).then(u=>finish(u))},150)}}catch(e){rlog('mrErr '+e);rec=null}
+  sfx('tap');setTimeout(()=>{if(fin)return;rate=1;try{rec&&rec.start()}catch(e){rlog('startErr '+e);rec=null}btn.style.setProperty('--rl',REC_MS+'ms');btn.classList.add('live');face('t_neutral');setTimeout(stop,REC_MS)},350)
  }).catch(e=>{fin=true;recStop=null;rlog('micErr '+(e&&e.name));say('צריך לאשר מיקרופון');done(null)})}
 
 /* ---------- helpers ---------- */
