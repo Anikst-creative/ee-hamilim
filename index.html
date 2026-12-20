@@ -114,22 +114,7 @@ body,button{-webkit-user-select:none;user-select:none}
   el.style.left=x+'px';el.style.top=y+'px'})};
  lay();window.addEventListener('resize',lay);if(document.fonts)document.fonts.ready.then(lay);sp.querySelectorAll('img').forEach(i=>{if(!i.complete)i.addEventListener('load',lay)});[300,800,1500].forEach(t=>setTimeout(lay,t))})();
 (()=>{const sp=document.getElementById('splash');let gone=0;const go=()=>{if(gone)return;gone=1;sp.classList.add('out');try{window.primeMic&&window.primeMic()}catch(e){}setTimeout(()=>sp.remove(),700)};sp.addEventListener('click',go);sp.addEventListener('touchend',go,{passive:true});setTimeout(go,6500)})();
-;(function(){const sp=document.getElementById('splash');if(!sp)return;
-let C=null;try{C=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
-let BUF=null;const ld=fetch('sfx/jingle.mp3').then(r=>r.arrayBuffer()).then(ab=>new Promise((ok,no)=>{const q=C.decodeAudioData(ab,ok,no);if(q&&q.catch)q.catch(no)})).then(b=>{BUF=b;return b}).catch(()=>null);
-let free=0,started=0;const origRemove=sp.remove.bind(sp);sp.remove=function(){if(free)origRemove()};
-const cl=sp.classList,_add=DOMTokenList.prototype.add;cl.add=function(...c){if(!free&&c.includes('out'))return;return _add.apply(this,c)};
-const release=()=>{if(free)return;free=1;sp.classList.add('out');setTimeout(origRemove,700)};
-const fire=()=>{if(started||!BUF||!C||C.state!=='running')return false;started=1;const n=C.createBufferSource(),g=C.createGain();g.gain.value=.55;n.buffer=BUF;n.connect(g).connect(C.destination);n.onended=()=>setTimeout(release,150);n.start();setTimeout(release,9000);return true};
-// try to start on its own (works where the browser allows sound without a tap)
-ld.then(()=>{if(C&&C.state==='running')fire();else if(C)C.resume().then(()=>fire()).catch(()=>{})});
-setTimeout(()=>{if(!C||!started){}},0);
-let taps=0;const tap=e=>{if(free)return;e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();taps++;
- if(started||taps>1||!C){release();return}
- const go=()=>{if(!fire())ld.then(b=>{if(!b||!fire())release()})};try{if(C.state!=='running')C.resume().then(go).catch(()=>release());else go()}catch(err){release()}
- setTimeout(()=>{if(!started)release()},1500)};
-sp.addEventListener('touchend',tap,{capture:true,passive:false});sp.addEventListener('click',tap,{capture:true});
-if(!C)ld.then(()=>{});})();
+;(function(){const sp=document.getElementById('splash');if(sp)sp.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault()},{passive:false})})();
 </script>
 
 
