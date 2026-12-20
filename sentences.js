@@ -25,7 +25,6 @@ const css=`
 #shelf .st{display:block;font-size:22px;font-weight:500;margin:2px 0 8px}
 #shelf button{position:relative;transition:transform .2s,box-shadow .2s}
 #shelf button.sel{transform:scale(1.05);box-shadow:0 0 0 5px #FFB648,0 9px 0 rgba(80,50,10,.14)}
-#shelf button.sel::after{content:'פותחים ▸';position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:#FFB648;color:#4a2a00;border-radius:16px;padding:6px 16px;font-size:19px;box-shadow:0 4px 0 rgba(120,70,0,.25)}
 #shelf .done{color:#3a9a4a;font-size:15px;display:block}
 #stage{flex:1;width:100%;display:none;align-items:center;justify-content:center;perspective:2200px;padding:0 16px 10px;box-sizing:border-box}
 #stage.on{display:flex}
@@ -112,7 +111,7 @@ function openShelf(){stopAudio();story=-1;book.classList.add('on');$b('bkTitle')
  const hl=i=>btns.forEach((b,k)=>b.classList.toggle('sel',k===i));
  const sayTitle=(i,cb)=>{hl(i);playSrc('tt/vo/sent/title'+(i+1)+'.mp3',cb)};
  setTimeout(()=>{if(story<0&&sel<0&&book.classList.contains('on'))playSrc('tt/vo/sent/intro.mp3')},300);
- btns.forEach(b=>{const i=+b.dataset.i;b.onclick=()=>{if(sel===i){openStory(i);return}sel=i;stopAudio();sayTitle(i);msg('לוחצים שוב כדי לפתוח את הספר')}});
+ btns.forEach(b=>{const i=+b.dataset.i;b.onclick=()=>{if(sel===i){openStory(i);return}sel=i;stopAudio();sayTitle(i);msg('')}});
  // preload first pages
  STORIES.forEach((S,i)=>{const a=new Audio();a.preload='auto';a.src='tt/vo/sent/title'+(i+1)+'.mp3'});
 }
