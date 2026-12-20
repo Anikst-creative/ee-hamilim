@@ -2343,8 +2343,9 @@ class SprA{constructor(sp){this.sp=sp;this.g=VBOOST;this.paused=false;this.ended
  pause(){this.paused=true;try{this.src&&this.src.stop()}catch(e){}}}
 function mkA(n){const sp=SPR[n]||[(n.includes('/')?'':'vo/')+n+'.mp3',0,null];abuf(sp[0]);return new SprA(sp)}
 function vo(n,q){if(!SPR[n]&&TTSFB[n]){try{if(VA){VA.onended=null;VA.pause()}const u=new SpeechSynthesisUtterance(TTSFB[n].replace(/[֑-ׇ]/g,''));u.lang='he-IL';u.rate=.85;if(!q)speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}return}try{if(q&&VA&&!VA.paused&&!VA.ended){const prev=VA;prev.onended=()=>{if(VA===prev)vo(n)};return}if(VA){VA.onended=null;VA.pause()}speechSynthesis.cancel();VA=mkA(n);VA.play().catch(()=>{})}catch(e){}}
-window.__AUD=()=>Object.fromEntries(Object.entries(ISL).map(([k,I])=>[k,{name:I.name,words:I.words.map(w=>{const t=w.w.replace(/[\u0591-\u05C7]/g,'');const key=(I.vow||VOW)[t];let sp=null;if(key&&!( !SPR[key]&&TTSFB[key]))sp=SPR[key]||[(key.includes('/')?'':'vo/')+key+'.mp3',0,null];return{w:w.w,img:w.img,key:key||null,sp}})}]));
-function speak(t,q){const k=(CUR.vow||VOW)[t.replace(/[֑-ׇ]/g,'')];if(k)return vo(k,q);try{const u=new SpeechSynthesisUtterance(t.replace(/[֑-ׇ]/g,''));u.lang='he-IL';u.rate=.8;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+window.__AUD=()=>Object.fromEntries(Object.entries(ISL).map(([k,I])=>[k,{name:I.name,words:I.words.map(w=>{const t=w.w.replace(/[\u0591-\u05C7]/g,'');const key=VOWV[w.w]||(I.vow||VOW)[t];let sp=null;if(key&&!( !SPR[key]&&TTSFB[key]))sp=SPR[key]||[(key.includes('/')?'':'vo/')+key+'.mp3',0,null];return{w:w.w,img:w.img,key:key||null,sp}})}]));
+const VOWV={'סִכָּה':'sn:w_clip'};/* vocalized overrides for words that share unvocalized spelling */
+function speak(t,q){const k=VOWV[t]||(CUR.vow||VOW)[t.replace(/[֑-ׇ]/g,'')];if(k)return vo(k,q);try{const u=new SpeechSynthesisUtterance(t.replace(/[֑-ׇ]/g,''));u.lang='he-IL';u.rate=.8;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 
 function bounce(cls){const b=$('body');b.classList.remove('bite','hop');void b.offsetWidth;b.classList.add(cls)}
 
