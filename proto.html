@@ -2903,7 +2903,7 @@ function unlockAE(){if(AEunlocked)return;AEunlocked=true;[AE,...FXE].forEach(a=>
 /* all book audio plays through Web Audio, like the word games (HTML audio elements upset the iPad microphone) */
 const ABC=new Map();function wbuf(src){if(ABC.has(src))return ABC.get(src);const C=acx();const pr=fetch(src).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(ab=>new Promise((ok,no)=>{const q=C.decodeAudioData(ab,ok,no);if(q&&q.catch)q.catch(no)}));if(!src.startsWith('blob:'))ABC.set(src,pr);pr.catch(()=>ABC.delete(src));return pr}
 let WSRC=null;
-function wplay(src,vol,onend){const C=acx();if(!C)return Promise.reject();return (C.state==='suspended'?C.resume():Promise.resolve()).then(()=>wbuf(src)).then(buf=>{const n=C.createBufferSource(),g=C.createGain();g.gain.value=vol;n.buffer=buf;n.connect(g).connect(C.destination);if(onend)n.onended=onend;n.start();return n})}
+function wplay(src,vol,onend){const C=acx();if(!C||C.state!=='running'){try{C&&C.resume()}catch(e){}rlog('ctx '+(C&&C.state));return Promise.reject()}return Promise.race([wbuf(src),new Promise((_,no)=>setTimeout(no,2500))]).then(buf=>{if(C.state!=='running')throw 0;const n=C.createBufferSource(),g=C.createGain();g.gain.value=vol;n.buffer=buf;n.connect(g).connect(C.destination);if(onend)n.onended=onend;n.start();return n})}
 function fx(src,vol){wplay(src,vol).catch(()=>{try{const a=FXE[FXi++%FXE.length];a.pause();a.src=src;a.volume=vol;a.currentTime=0;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}})}
 function stopAudio(){AEtok++;try{if(WSRC){WSRC.onended=null;WSRC.stop()}}catch(e){}WSRC=null;try{AE.onended=null;AE.onerror=null;AE.pause()}catch(e){}}
 function playSrc(src,done){stopAudio();const tok=AEtok;let f=false;const fin=()=>{if(f||tok!==AEtok)return;f=true;done&&done()};
@@ -2924,7 +2924,7 @@ async function mic(){if(MICS&&MICS.getAudioTracks().some(t=>t.readyState==='live
 function relMic(){try{MICS&&MICS.getTracks().forEach(t=>t.stop())}catch(e){}MICS=null;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}}
 /* make quiet iPad recordings loud and clear (same idea as the word games) */
 let ACX=null;function acx(){try{if(!ACX)ACX=new (window.AudioContext||window.webkitAudioContext)();if(ACX.state==='suspended')ACX.resume()}catch(e){}return ACX}
-document.addEventListener('touchend',acx,{capture:true,once:true});document.addEventListener('click',acx,{capture:true,once:true});
+document.addEventListener('touchend',acx,{capture:true});document.addEventListener('click',acx,{capture:true});
 function boost(blob){const raw=URL.createObjectURL(blob);const C=acx();if(!C)return Promise.resolve(raw);
  return blob.arrayBuffer().then(ab=>new Promise((ok,no)=>{const pr=C.decodeAudioData(ab,ok,no);if(pr&&pr.catch)pr.catch(no)})).then(buf=>{
   const sr=buf.sampleRate,n=buf.length,ch=buf.numberOfChannels;const x=new Float32Array(n);for(let c=0;c<ch;c++){const d=buf.getChannelData(c);for(let i=0;i<n;i++)x[i]+=d[i]/ch}
