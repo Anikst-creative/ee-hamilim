@@ -2781,6 +2781,10 @@ $('replayAll').addEventListener('click',()=>$('play').click());
 #game.paused .top{position:relative;z-index:95}
 #game.paused *:not(.pauseb),#game.paused *::before,#game.paused *::after{animation-play-state:paused!important}
 @media (orientation:landscape) and (max-height:600px){#game .pauseb{width:32px;height:32px}}
+
+/* every screen fits exactly the visible area (iPad: 100vh can be taller than what is seen) */
+.scr.on{position:fixed!important;top:0;right:0;bottom:0;left:0;height:auto!important;min-height:0!important}
+html,body{overflow:hidden!important;overscroll-behavior:none}
 </style>
 <script>
 (()=>{const g=document.getElementById('game'),ov=document.getElementById('pauseov'),pb=document.getElementById('pauseb');let pausedAudio=[];
