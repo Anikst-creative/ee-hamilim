@@ -1197,7 +1197,7 @@ const NN_WORDS=[
  {w:'אֲוִירוֹן',img:'nn/words/airplane.png',p:'end',s:2,cl:0,d:0,c:'#8FD49A',sz:0},
  {w:'אַרְמוֹן',img:'nn/words/palace.png',p:'end',s:2,cl:0,d:0,c:'#F2858E',sz:0},
  {w:'קֶנְגּוּרוּ',img:'nn/words/kangaroo.png',p:'midCoda',s:3,cl:0,d:0,c:'#6CC5C0',sz:0.1},
- {w:'פִּינְגְּוִין',img:'nn/words/penguin.png',p:'end',s:2,cl:0,d:0,c:'#FFA45C',sz:0.08},
+ ,
  {w:'לִימוֹן',img:'lemon.png',p:'end',s:2,cl:0,d:0,c:'#FFD97A',sz:0.029},
  {w:'לָשׁוֹן',img:'words/lashon.png',p:'end',s:2,cl:0,d:0,c:'#8FD49A',sz:0.07},
  {w:'לֵצָן',img:'words/leitzan.png',p:'end',s:2,cl:0,d:0,c:'#F2858E',sz:0.09},
@@ -1356,7 +1356,7 @@ const PP_WORDS=[
  {w:'תַּפּוּחִים',img:'mm/words/apples.png',p:'midOn',s:3,cl:0,d:0,c:'#FFA45C',sz:0.05},
  {w:'סְנַפִּיר',img:'nn/words/fin.png',p:'midOn',s:2,cl:0,d:0,c:'#6CC5C0',sz:0},
  {w:'פַּעֲמוֹן',img:'nn/words/bell.png',p:'start',s:2,cl:0,d:0,c:'#FFD97A',sz:0.05},
- {w:'פִּינְגְּוִין',img:'nn/words/penguin.png',p:'start',s:2,cl:0,d:0,c:'#FFA45C',sz:0.08},
+ ,
  {w:'פִּיקְנִיק',img:'kq/words/picnic.png',p:'start',s:2,cl:0,d:0,c:'#FFD97A',sz:0.1},
  {w:'פַּנְדָּה',img:'dd/words/panda.png',p:'start',s:2,cl:0,d:0,c:'#FFD97A',sz:0.08},
  {w:'מַצְפֵּן',img:'zz/words/compass.png',p:'midCoda',s:2,cl:1,d:0,c:'#8FD49A',sz:0},
@@ -2322,7 +2322,7 @@ const face=n=>faces.forEach(i=>i.classList.toggle('on',i.dataset.f===n));
 function say(t){const s=$('say');if(!s)return;s.classList.remove('on');if(!t)return;later(()=>{s.textContent=t;s.classList.add('on')},60)}
 function blink(){later(()=>{if(!busy){face('blink');later(()=>{if(!busy)face(base)},140)}blink()},2200+Math.random()*2000)}
 const VOW={'לימון':'w_lemon','לטאה':'w_lizard','לחם':'w_lehem','לב':'w_lev','לשון':'w_lashon','ליצן':'w_leitzan','לצן':'w_leitzan','לויתן':'w_livyatan','לביבה':'w_leviva','לחי':'w_lehi','כלב':'w_dog','תולעת':'w_worm','סלם':'w_ladder','בלון':'w_balon','חלב':'w_halav','חלון':'w_halon','שוקולד':'w_shokolad','סלט':'w_salat','מלפפון':'w_melafefon','צלחת':'w_tzalahat','דלעת':'w_dalaat','כלה':'w_kala','מגלשה':'w_maglesha','קואלה':'w_koala','כלנית':'w_kalanit','סלע':'w_sela','חלזון':'w_snail','חליל':'w_flute','מלכה':'w_malka','שלחן':'w_shulhan','ילדה':'w_yalda','קלמר':'w_kalmar','מגדלור':'w_lighthouse','גמל':'w_camel','סל':'w_basket','פיל':'w_pil','גל':'w_gal','נעל':'w_naal','דקל':'w_dekel','בצל':'w_batzal','מעיל':'w_meil','עגול':'w_igul','מקל':'w_makel','תרנגול':'w_tarnegol','כדורסל':'w_kadursal','מגדל':'w_migdal','סנדל':'w_sandal','איש שלג':'w_snowman','לולב':'w_lulav','לילך':'w_lilach','גלגל':'w_galgal','תלתל':'w_taltal','כלבלב':'w_kelavlav','סלסלה':'w_salsila','גלגליות':'w_skates','שלולית':'w_puddle','דלי':'w_bucket','גלידה':'w_glida','פלסטר':'w_plaster','כלוב':'w_kluv','פלמינגו':'w_flamingo','טלפון':'tt/vo/tw_phone','תרמיל':'tt/vo/tw_backpack','טיל':'tt/vo/tw_rocket','קלמנטינה':'tt/vo/tw_clementine','דלת':'tt/vo/tw_door','טרמפולינה':'tt/vo/tw_trampoline','רגל':'rr:rw_leg','רמקול':'rr:rw_speaker','קרוסלה':'rr:rw_carousel','אגרטל':'rr:rw_vase','ברוקולי':'rr:rw_broccoli','שלג':'ss:sw_snow','שבלול':'ss:sw_snail','שבלת':'ss:sw_wheat','משלש':'ss:sw_triangle','אשכולית':'ss:sw_grapefruit','אשכול':'ss:sw_grapes','מרשמלו':'ss:sw_marshmallow','מלך':'mm:w_king','כדורגל':'dd:w_soccer','סלק':'sn:w_beet','וילון':'vv:w_curtain','וניל':'vv:w_vanilla','טלויזיה':'vv:w_tv','שביל':'vv:w_path','נבל':'vv:w_harp','דולפין':'dd:w_dolphin','פודל':'dd:w_poodle_1','מדליה':'dd:w_medal_c','ילד':'dd:w_boy','דגל':'gg:w_flag','לימונדה':'mm:w_lemonade','גלויה':'gg:w_postcard','גלה':'gg:w_marble','גלימה':'gg:w_cape','גלשן':'gg:w_surfboard','סיגלית':'gg:w_violet','גוזל':'zg:w_chick','ביגלה':'bb:w_bagel_b','מזלג':'zg:w_fork','בול':'bb:w_stamp','בלוט':'bb:w_acorn','בלרינה':'bb:w_ballerina','בלונים':'mm:w_balloons_c','מלון':'mm:w_melon','מצלמה':'zz:zw_camera','מזלף':'zg:w_wcan','פאזל':'zg:w_puzzle','ספסל':'sn:w_bench','שמלה':'sn:w_dress','צליל':'zz:zw_tone','צוללת':'zz:zw_submarine'};
-/* fix: Tuti words with images from other islands use the global (corrected) recording */TT_WORDS.forEach(w=>{if(w.img.startsWith('tt/'))return;const t=w.w.replace(/[\u0591-\u05C7]/g,'');let k=VOW[t];if(!k)for(const [ik,I] of Object.entries(ISL)){if(ik!=='t'&&I.vow&&I.vow[t]){k=I.vow[t];break}}if(k)ISL.t.vow[t]=k;});
+Object.values(ISL).forEach(I=>{if(Array.isArray(I.words))I.words=I.words.filter(Boolean)});/* fix: Tuti words with images from other islands use the global (corrected) recording */TT_WORDS.forEach(w=>{if(w.img.startsWith('tt/'))return;const t=w.w.replace(/[\u0591-\u05C7]/g,'');let k=VOW[t];if(!k)for(const [ik,I] of Object.entries(ISL)){if(ik!=='t'&&I.vow&&I.vow[t]){k=I.vow[t];break}}if(k)ISL.t.vow[t]=k;});
 let VA=null;
 const POOL={yumLast:[['יאמי!','vo_yummy'],['מממ, טעים!','vo_yum3'],['איזה טעים!','vo_yum4']],yum:[['יאמי!','vo_yummy'],['עוד ביס!','vo_yummy2'],['מממ, טעים!','vo_yum3'],['איזה טעים!','vo_yum4']],
  boom:[['בום!','vo_boom'],['פוף!','vo_boom2'],['איזה פיצוץ!','vo_boom3'],['בום טראח!','vo_boom4']],
