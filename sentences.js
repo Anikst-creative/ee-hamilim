@@ -65,7 +65,7 @@ document.body.appendChild(shelf);
 
 const scr=document.createElement('section');scr.className='scr';scr.id='sbook';
 scr.innerHTML=`<div class="top"><button class="homeb" id="sbHome" aria-label="חזרה"><img src="ui/back.png" alt=""></button><div class="sndl" aria-hidden="true"><b>ט</b><i>·</i><b>ת</b></div><div class="dots" id="sbDots"><i></i><i></i><i></i><i></i><i></i></div></div>
-<div class="bstage arena"><div class="say"><span id="sbSay"></span></div><div class="bookbox" id="sbBox"></div><img class="tuti" id="sbTuti" src="tt/mon/t_grin.png" alt=""></div>
+<div class="bstage arena"><div class="say"><span id="sbSay"></span></div><div class="bookbox" id="sbBox"></div><img class="tuti" id="sbTuti" src="tt/mon/t_grin.png" alt="" style="display:none"></div>
 <div class="ctrl"><div class="kid">
 <button class="kb listen" id="sbListen" aria-label="שומעים את המשפט"><img class="ic" src="ui/speaker.png" alt=""><span>שומעים את המשפט</span></button>
 <button class="kb mic" id="sbRec" aria-label="מדברים"><svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="43.3" pathLength="100"></circle></svg><img class="ic" src="ui/mic.png" alt=""><img class="ic ic-stop" src="ui/stop.png" alt=""><span>מדברים</span></button>
