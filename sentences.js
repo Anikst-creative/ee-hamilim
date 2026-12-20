@@ -104,7 +104,7 @@ function wplay(src,vol,onend){const C=acx();if(!C||C.state!=='running'){try{C&&C
 function fx(src,vol){wplay(src,vol).catch(()=>{try{const a=FXE[FXi++%FXE.length];a.pause();a.src=src;a.volume=vol;a.currentTime=0;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}})}
 function stopAudio(){AEtok++;try{if(WSRC){WSRC.onended=null;WSRC.stop()}}catch(e){}WSRC=null;try{AE.onended=null;AE.onerror=null;AE.pause()}catch(e){}}
 function playSrc(src,done){stopAudio();const tok=AEtok;let f=false;const fin=()=>{if(f||tok!==AEtok)return;f=true;done&&done()};
- try{if(navigator.audioSession&&!MICS)navigator.audioSession.type='playback'}catch(e){}
+ 
  wplay(src,1,fin).then(n=>{if(tok!==AEtok){try{n.onended=null;n.stop()}catch(e){}return}WSRC=n}).catch(()=>{if(tok!==AEtok)return;rlog('html play '+src.slice(0,30));AE.onended=fin;AE.onerror=fin;AE.src=src;AE.currentTime=0;const p=AE.play();if(p&&p.catch)p.catch(()=>setTimeout(fin,50))})}
 document.addEventListener('touchend',unlockAE,{capture:true});document.addEventListener('click',unlockAE,{capture:true});
 const FLIPA=new Audio('tt/vo/sent/pageflip.mp3');FLIPA.preload='auto';
@@ -117,8 +117,8 @@ const DONE=[['כל הכבוד! הצלחתם!','vo_well_done'],['איזה כיף,
 
 /* ---------- recording ---------- */
 const RECS={};let recStop=null;
-async function mic(){if(MICS&&MICS.getAudioTracks().some(t=>t.readyState==='live'))return MICS;try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}MICS=window.__ms?await window.__ms():await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});return MICS}
-function relMic(){try{if(window.__msOff)window.__msOff();else MICS&&MICS.getTracks().forEach(t=>t.stop())}catch(e){}MICS=null;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}}
+async function mic(){if(MICS&&MICS.getAudioTracks().some(t=>t.readyState==='live'))return MICS;try{if(navigator.audioSession&&navigator.audioSession.type!=='play-and-record')navigator.audioSession.type='play-and-record'}catch(e){}MICS=window.__ms?await window.__ms():await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});return MICS}
+function relMic(){try{if(window.__msOff)window.__msOff();else MICS&&MICS.getTracks().forEach(t=>t.stop())}catch(e){}MICS=null}
 /* make quiet iPad recordings loud and clear (same idea as the word games) */
 let ACX=null;function acx(){try{if(!ACX)ACX=new (window.AudioContext||window.webkitAudioContext)();if(ACX.state==='suspended')ACX.resume()}catch(e){}return ACX}
 document.addEventListener('touchend',acx,{capture:true});document.addEventListener('click',acx,{capture:true});

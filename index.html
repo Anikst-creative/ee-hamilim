@@ -115,19 +115,25 @@ body,button{-webkit-user-select:none;user-select:none}
  lay();window.addEventListener('resize',lay);if(document.fonts)document.fonts.ready.then(lay);sp.querySelectorAll('img').forEach(i=>{if(!i.complete)i.addEventListener('load',lay)});[300,800,1500].forEach(t=>setTimeout(lay,t))})();
 (()=>{const sp=document.getElementById('splash');let gone=0;const go=()=>{if(gone)return;gone=1;sp.classList.add('out');try{window.primeMic&&window.primeMic()}catch(e){}setTimeout(()=>sp.remove(),700)};sp.addEventListener('click',go);sp.addEventListener('touchend',go,{passive:true});setTimeout(go,6500)})();
 ;(function(){const sp=document.getElementById('splash');if(!sp)return;
-const a=new Audio('sfx/jingle.mp3');a.setAttribute('playsinline','');a.preload='auto';a.volume=.85;
-let free=0,playing=0;const origRemove=sp.remove.bind(sp);sp.remove=function(){if(free)origRemove()};
+let C=null;try{C=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
+let BUF=null;const ld=fetch('sfx/jingle.mp3').then(r=>r.arrayBuffer()).then(ab=>new Promise((ok,no)=>{const q=C.decodeAudioData(ab,ok,no);if(q&&q.catch)q.catch(no)})).then(b=>{BUF=b;return b}).catch(()=>null);
+let free=0,started=0;const origRemove=sp.remove.bind(sp);sp.remove=function(){if(free)origRemove()};
 const cl=sp.classList,_add=DOMTokenList.prototype.add;cl.add=function(...c){if(!free&&c.includes('out'))return;return _add.apply(this,c)};
 const release=()=>{if(free)return;free=1;sp.classList.add('out');setTimeout(origRemove,700)};
-const start=()=>{if(playing)return Promise.resolve();return a.play().then(()=>{playing=1;a.onended=()=>setTimeout(release,150);setTimeout(release,9000)})};
-a.onerror=()=>setTimeout(release,800);start().catch(()=>{});
-const tap=e=>{if(free)return;e.stopImmediatePropagation();start().catch(()=>{});release()};
-sp.addEventListener('touchend',tap,{capture:true,passive:true});sp.addEventListener('click',tap,{capture:true});})();
+const fire=()=>{if(started||!BUF||!C||C.state!=='running')return false;started=1;const n=C.createBufferSource(),g=C.createGain();g.gain.value=.9;n.buffer=BUF;n.connect(g).connect(C.destination);n.onended=()=>setTimeout(release,150);n.start();setTimeout(release,9000);return true};
+// try to start on its own (works where the browser allows sound without a tap)
+ld.then(()=>{if(C&&C.state==='running')fire();else if(C)C.resume().then(()=>fire()).catch(()=>{})});
+setTimeout(()=>{if(!C||!started){}},0);
+const tap=e=>{if(free)return;e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();
+ const go=()=>{if(!fire())ld.then(()=>fire())};try{if(C&&C.state!=='running')C.resume().then(go).catch(go);else go()}catch(err){}
+ release()};
+sp.addEventListener('touchend',tap,{capture:true,passive:false});sp.addEventListener('click',tap,{capture:true});
+if(!C)ld.then(()=>{});})();
 </script>
 
 
 <style>
-#map{background:#5cc0ee;height:100vh;max-width:none;position:relative;overflow:hidden}
+#map{background:#5cc0ee;height:100vh;height:100dvh;max-width:none;position:relative;overflow:hidden}
 #map.on{display:block}
 .world{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 @media (max-height:599px){.world{overflow-y:auto;-webkit-overflow-scrolling:touch}}
@@ -170,7 +176,7 @@ sp.addEventListener('touchend',tap,{capture:true,passive:true});sp.addEventListe
 .mhead h1{margin:0;font-size:22px;line-height:1.1}
 .mhead p{margin:0;font-size:13px;color:var(--soft)}
 .hint{position:absolute;z-index:8;bottom:10px;left:16px;color:#fff;font-size:13px;text-shadow:0 1px 2px rgba(0,0,0,.2)}
-#map .mhead{top:auto;bottom:max(16px,env(safe-area-inset-bottom));right:max(18px,env(safe-area-inset-right));background:none;padding:0;pointer-events:none}
+#map .mhead{top:auto;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 10px);right:max(18px,env(safe-area-inset-right));background:none;padding:0;pointer-events:none}
 #map .mhead h1{color:#fff;font-size:30px;text-shadow:0 2px 0 rgba(20,70,90,.55),0 0 12px rgba(10,60,80,.45)}
 #map .mhead p{color:#fff;font-size:15px;font-weight:600;text-shadow:0 1px 0 rgba(20,70,90,.6),0 0 8px rgba(10,60,80,.5)}
 </style>
@@ -2396,9 +2402,9 @@ $('listen').addEventListener('click',()=>{const b=$('listen');b.classList.add('p
 let MIC=null,MREC=null,LASTREC=null,RECA=null,RECDONE=null,RECEL=null;
 const DBG=/[?&]debug/.test(location.search);function dbg(m){if(!DBG)return;let d=document.getElementById('dbg');if(!d){d=document.createElement('div');d.id='dbg';d.style.cssText='position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,.75);color:#0f0;font:11px monospace;padding:6px;max-width:60vw;white-space:pre-wrap;pointer-events:none';document.body.appendChild(d)}d.textContent=(new Date().toISOString().slice(17,23)+' '+m+'\n'+d.textContent).slice(0,900)}
 window.__ms=window.__ms||async function(){const s=window.__MS;if(s&&s.getAudioTracks().some(t=>t.readyState==='live')){s.getAudioTracks().forEach(t=>t.enabled=true);return s}window.__MS=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});return window.__MS};window.__msOff=window.__msOff||function(){try{window.__MS&&window.__MS.getAudioTracks().forEach(t=>t.enabled=false)}catch(e){}};
-async function getMic(){if(MIC&&MIC.getAudioTracks().some(t=>t.readyState==='live'))return MIC;try{if(navigator.audioSession){navigator.audioSession.type='play-and-record';dbg('session '+navigator.audioSession.type)}}catch(e){}MIC=await window.__ms();dbg('mic ok');return MIC}
+async function getMic(){if(MIC&&MIC.getAudioTracks().some(t=>t.readyState==='live'))return MIC;try{if(navigator.audioSession&&navigator.audioSession.type!=='play-and-record'){navigator.audioSession.type='play-and-record';dbg('session '+navigator.audioSession.type)}}catch(e){}MIC=await window.__ms();dbg('mic ok');return MIC}
 function primeMic(){if(window.__MP)return;window.__MP=1;const back=()=>{try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}};try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return;try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}window.__ms().then(st=>{window.__msOff();back();dbg('mic primed')}).catch(e=>{back();dbg('prime '+(e&&e.name))})}catch(e){}}window.primeMic=primeMic;
-function relMic(){window.__msOff();MIC=null;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}}
+function relMic(){window.__msOff();MIC=null;}
 function unlockRecEl(){try{if(!RECEL){RECEL=new Audio();RECEL.setAttribute('playsinline','');RECEL.preload='auto'}RECEL.onended=null;RECEL.onerror=null;RECEL.src='data:audio/wav;base64,UklGRmQGAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';RECEL.play().catch(()=>{})}catch(e){}}
 function boostWav(buf){const sr=buf.sampleRate,n=buf.length,ch=buf.numberOfChannels;const x=new Float32Array(n);for(let c=0;c<ch;c++){const d=buf.getChannelData(c);for(let i=0;i<n;i++)x[i]+=d[i]/ch}
  const W=Math.max(1,Math.round(sr*.02)),rs=[];for(let i=0;i+W<=n;i+=W){let e=0;for(let j=i;j<i+W;j++)e+=x[j]*x[j];rs.push(Math.sqrt(e/W))}const srt=rs.slice().sort((p,q)=>p-q);const loud=srt.slice(Math.floor(srt.length*.7));const ref=loud.length?loud.reduce((p,q)=>p+q,0)/loud.length:.01;
@@ -2909,7 +2915,7 @@ function wplay(src,vol,onend){const C=acx();if(!C||C.state!=='running'){try{C&&C
 function fx(src,vol){wplay(src,vol).catch(()=>{try{const a=FXE[FXi++%FXE.length];a.pause();a.src=src;a.volume=vol;a.currentTime=0;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}})}
 function stopAudio(){AEtok++;try{if(WSRC){WSRC.onended=null;WSRC.stop()}}catch(e){}WSRC=null;try{AE.onended=null;AE.onerror=null;AE.pause()}catch(e){}}
 function playSrc(src,done){stopAudio();const tok=AEtok;let f=false;const fin=()=>{if(f||tok!==AEtok)return;f=true;done&&done()};
- try{if(navigator.audioSession&&!MICS)navigator.audioSession.type='playback'}catch(e){}
+ 
  wplay(src,1,fin).then(n=>{if(tok!==AEtok){try{n.onended=null;n.stop()}catch(e){}return}WSRC=n}).catch(()=>{if(tok!==AEtok)return;rlog('html play '+src.slice(0,30));AE.onended=fin;AE.onerror=fin;AE.src=src;AE.currentTime=0;const p=AE.play();if(p&&p.catch)p.catch(()=>setTimeout(fin,50))})}
 document.addEventListener('touchend',unlockAE,{capture:true});document.addEventListener('click',unlockAE,{capture:true});
 const FLIPA=new Audio('tt/vo/sent/pageflip.mp3');FLIPA.preload='auto';
@@ -2922,8 +2928,8 @@ const DONE=[['כל הכבוד! הצלחתם!','vo_well_done'],['איזה כיף,
 
 /* ---------- recording ---------- */
 const RECS={};let recStop=null;
-async function mic(){if(MICS&&MICS.getAudioTracks().some(t=>t.readyState==='live'))return MICS;try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}MICS=window.__ms?await window.__ms():await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});return MICS}
-function relMic(){try{if(window.__msOff)window.__msOff();else MICS&&MICS.getTracks().forEach(t=>t.stop())}catch(e){}MICS=null;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}}
+async function mic(){if(MICS&&MICS.getAudioTracks().some(t=>t.readyState==='live'))return MICS;try{if(navigator.audioSession&&navigator.audioSession.type!=='play-and-record')navigator.audioSession.type='play-and-record'}catch(e){}MICS=window.__ms?await window.__ms():await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});return MICS}
+function relMic(){try{if(window.__msOff)window.__msOff();else MICS&&MICS.getTracks().forEach(t=>t.stop())}catch(e){}MICS=null}
 /* make quiet iPad recordings loud and clear (same idea as the word games) */
 let ACX=null;function acx(){try{if(!ACX)ACX=new (window.AudioContext||window.webkitAudioContext)();if(ACX.state==='suspended')ACX.resume()}catch(e){}return ACX}
 document.addEventListener('touchend',acx,{capture:true});document.addEventListener('click',acx,{capture:true});
