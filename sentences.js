@@ -106,12 +106,12 @@ function unlockAE(){if(AEunlocked)return;AEunlocked=true;[AE,...FXE].forEach(a=>
 /* all book audio plays through Web Audio, like the word games (HTML audio elements upset the iPad microphone) */
 const ABC=new Map();function wbuf(src){if(ABC.has(src))return ABC.get(src);const C=acx();const pr=fetch(src).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(ab=>new Promise((ok,no)=>{const q=C.decodeAudioData(ab,ok,no);if(q&&q.catch)q.catch(no)}));if(!src.startsWith('blob:'))ABC.set(src,pr);pr.catch(()=>ABC.delete(src));return pr}
 let WSRC=null;
-function wplay(src,vol,onend){const C=acx();if(!C||C.state!=='running'){try{C&&C.resume()}catch(e){}rlog('ctx '+(C&&C.state));return Promise.reject()}return Promise.race([wbuf(src),new Promise((_,no)=>setTimeout(no,2500))]).then(buf=>{if(C.state!=='running')throw 0;const n=C.createBufferSource(),g=C.createGain();g.gain.value=vol;n.buffer=buf;n.connect(g).connect(C.destination);if(onend)n.onended=onend;n.start();return n})}
+function wplay(src,vol,onend){const C=acx();if(!C||C.state!=='running'){try{C&&C.resume()}catch(e){}rlog('ctx '+(C&&C.state));return Promise.reject()}return Promise.race([wbuf(src),new Promise((_,no)=>setTimeout(no,2500))]).then(buf=>{if(C.state!=='running')throw 0;const n=C.createBufferSource(),g=C.createGain();g.gain.value=vol;n.buffer=buf;if(vol>1){const k=C.createDynamicsCompressor();k.threshold.value=-20;k.knee.value=6;k.ratio.value=6;k.attack.value=.003;k.release.value=.15;n.connect(k).connect(g).connect(C.destination)}else n.connect(g).connect(C.destination);if(onend)n.onended=onend;n.start();return n})}
 function fx(src,vol){wplay(src,vol).catch(()=>{try{const a=FXE[FXi++%FXE.length];a.pause();a.src=src;a.volume=vol;a.currentTime=0;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}})}
 function stopAudio(){AEtok++;try{if(WSRC){WSRC.onended=null;WSRC.stop()}}catch(e){}WSRC=null;try{AE.onended=null;AE.onerror=null;AE.pause()}catch(e){}}
 function playSrc(src,done){stopAudio();const tok=AEtok;let f=false;const fin=()=>{if(f||tok!==AEtok)return;f=true;done&&done()};
  
- wplay(src,1,fin).then(n=>{if(tok!==AEtok){try{n.onended=null;n.stop()}catch(e){}return}WSRC=n}).catch(()=>{if(tok!==AEtok)return;rlog('html play '+src.slice(0,30));AE.onended=fin;AE.onerror=fin;AE.src=src;AE.currentTime=0;const p=AE.play();if(p&&p.catch)p.catch(()=>setTimeout(fin,50))})}
+ wplay(src,src.startsWith('blob:')?1:2.6,fin).then(n=>{if(tok!==AEtok){try{n.onended=null;n.stop()}catch(e){}return}WSRC=n}).catch(()=>{if(tok!==AEtok)return;rlog('html play '+src.slice(0,30));AE.onended=fin;AE.onerror=fin;AE.src=src;AE.currentTime=0;const p=AE.play();if(p&&p.catch)p.catch(()=>setTimeout(fin,50))})}
 document.addEventListener('touchend',unlockAE,{capture:true});document.addEventListener('click',unlockAE,{capture:true});
 const FLIPA=new Audio('tt/vo/sent/pageflip.mp3');FLIPA.preload='auto';
 function flipSnd(){fx('tt/vo/sent/pageflip.mp3',1)}
@@ -188,7 +188,7 @@ function openStory(i){story=i;page=0;startPage.rep=0;shelf.classList.remove('on'
  for(let k=0;k<5;k++){const im=new Image();im.src=IMG(i*5+k+1);const a=new Audio();a.preload='auto';a.src=VOX(i*5+k+1)}
  const box=$b('sbBox');box.innerHTML='';box.appendChild(pageEl(0));fitText();face('t_grin');setTimeout(startPage,350)}
 function fitText(){const t=curPage().querySelector('.txt');t.style.fontSize='';const max=t.parentElement.clientWidth*.94;let fs=parseFloat(getComputedStyle(t).fontSize);let g=0;while(t.scrollWidth>max&&fs>14&&g++<30){fs-=1;t.style.fontSize=fs+'px'}}
-function startPage(){btns({});face('t_wow');const t=curPage().querySelector('.txt');
+function startPage(){relMic();try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}btns({});face('t_wow');const t=curPage().querySelector('.txt');
  const read=()=>{say('תקשיבו...');t.classList.add('reading');const src=VOX(story*5+page+1),tk=++startPage.tk;playSrc(src,()=>{t.classList.remove('reading');yourTurn()});/* open the mic only in the last moment of the narration: a live mic makes the iPad play quietly */wbuf(src).then(b=>setTimeout(()=>{if(tk===startPage.tk)mic().catch(()=>{})},Math.max(0,b.duration*1000-700))).catch(()=>{})};
  if(page===0&&!startPage.rep){startPage.rep=1;say('חיזרו אחריי!');playSrc('tt/vo/sent/b/vo_rep.mp3',()=>setTimeout(read,200))}else read()}
 startPage.tk=0;let GUIDED=false;
