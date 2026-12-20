@@ -137,9 +137,10 @@ function openStory(i){story=i;page=0;shelf.classList.remove('on');const s=$b('st
 function fitText(){const t=curPage().querySelector('.txt');t.style.fontSize='';const max=t.parentElement.clientWidth*.94;let fs=parseFloat(getComputedStyle(t).fontSize);let g=0;while(t.scrollWidth>max&&fs>14&&g++<30){fs-=1;t.style.fontSize=fs+'px'}}
 function startPage(){btns({});face('t_wow');say('תקשיבו...');const t=curPage().querySelector('.txt');t.classList.add('reading');
  playSrc(VOX(story*5+page+1),()=>{t.classList.remove('reading');yourTurn()})}
-function yourTurn(){face('t_grin');say('עכשיו תורכם!');playSrc('vo/vo_your_turn.mp3',()=>doRecord())}
+let GUIDED=false;
+function yourTurn(){face('t_grin');say('עכשיו תורכם!');if(GUIDED){setTimeout(doRecord,350);return}playSrc('vo/vo_your_turn.mp3',()=>doRecord())}
 function doRecord(){btns({r:1});record(story*5+page,url=>{if(!url){say('לא שמענו – לוחצים על המיקרופון');face('t_grin');btns({l:1,r:1});return}
-  face('t_open');say('שומעים את עצמכם...');btns({});playSrc('vo/vo_listen_self.mp3',()=>playSrc(url,()=>{face('t_grin');say('איך היה?');playSrc('vo/vo_how_was_it.mp3');btns({l:1,r:1,p:1,y:1})}))})}
+  face('t_open');say('שומעים את עצמכם...');btns({});const after=()=>{face('t_grin');say('איך היה?');if(!GUIDED)playSrc('vo/vo_how_was_it.mp3');GUIDED=true;btns({l:1,r:1,p:1,y:1})};if(GUIDED)playSrc(url,after);else playSrc('vo/vo_listen_self.mp3',()=>playSrc(url,after))})}
 $b('sbListen').onclick=()=>{if(recStop)return;btns({});const t=curPage().querySelector('.txt');t.classList.add('reading');face('t_wow');playSrc(VOX(story*5+page+1),()=>{t.classList.remove('reading');face('t_grin');const has=!!RECS[story*5+page];btns({l:1,r:1,p:has,y:has})})};
 $b('sbRec').onclick=()=>{if(recStop){recStop();return}stopAudio();doRecord()};
 $b('sbReplay').onclick=()=>{const u=RECS[story*5+page];if(!u)return;btns({});face('t_open');playSrc(u,()=>{face('t_grin');btns({l:1,r:1,p:1,y:1})})};
