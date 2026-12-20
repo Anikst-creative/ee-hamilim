@@ -3000,10 +3000,10 @@ function openStory(i){story=i;page=0;startPage.rep=0;shelf.classList.remove('on'
  for(let k=0;k<5;k++){const im=new Image();im.src=IMG(i*5+k+1);const a=new Audio();a.preload='auto';a.src=VOX(i*5+k+1)}
  const box=$b('sbBox');box.innerHTML='';box.appendChild(pageEl(0));fitText();face('t_grin');setTimeout(startPage,350)}
 function fitText(){const t=curPage().querySelector('.txt');t.style.fontSize='';const max=t.parentElement.clientWidth*.94;let fs=parseFloat(getComputedStyle(t).fontSize);let g=0;while(t.scrollWidth>max&&fs>14&&g++<30){fs-=1;t.style.fontSize=fs+'px'}}
-function startPage(){mic().catch(()=>{});btns({});face('t_wow');const t=curPage().querySelector('.txt');
- const read=()=>{say('תקשיבו...');t.classList.add('reading');playSrc(VOX(story*5+page+1),()=>{t.classList.remove('reading');yourTurn()})};
+function startPage(){btns({});face('t_wow');const t=curPage().querySelector('.txt');
+ const read=()=>{say('תקשיבו...');t.classList.add('reading');const src=VOX(story*5+page+1),tk=++startPage.tk;playSrc(src,()=>{t.classList.remove('reading');yourTurn()});/* open the mic only in the last moment of the narration: a live mic makes the iPad play quietly */wbuf(src).then(b=>setTimeout(()=>{if(tk===startPage.tk)mic().catch(()=>{})},Math.max(0,b.duration*1000-700))).catch(()=>{})};
  if(page===0&&!startPage.rep){startPage.rep=1;say('חיזרו אחריי!');playSrc('tt/vo/sent/b/vo_rep.mp3',()=>setTimeout(read,200))}else read()}
-let GUIDED=false;
+startPage.tk=0;let GUIDED=false;
 function yourTurn(){face('t_grin');say('עכשיו תורכם!');if(GUIDED){doRecord();return}playSrc('tt/vo/sent/b/vo_your_turn.mp3',()=>doRecord())}
 function doRecord(){btns({r:1});record(story*5+page,url=>{if(!url){say('ננסה שוב!');playSrc('tt/vo/sent/b/vo_again3.mp3');face('t_grin');btns({l:1,r:1});return}
   face('t_open');say('שומעים את עצמכם...');btns({});const after=()=>{face('t_grin');say('איך היה?');if(!GUIDED)playSrc('tt/vo/sent/b/vo_how_was_it.mp3');GUIDED=true;btns({l:1,r:1,p:1,y:1})};if(GUIDED)playSrc(url,after);else playSrc('tt/vo/sent/b/vo_listen_self.mp3',()=>playSrc(url,after))})}
