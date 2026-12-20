@@ -1,13 +1,18 @@
 /* אי המילים – משחק משפטים (אב טיפוס, רק באי של תותי) */
 (function(){
-const STORIES=[
+const SETS={t:{dir:'tt',stories:[
  {t:'תּוּתִי נוֹסַעַת לַטִּירָה',cover:2,s:['תּוּתִי אוֹרֶזֶת תַּרְמִיל.','תּוּתִי נוֹסַעַת בָּרַכֶּבֶת.','מֵהַחַלּוֹן תּוּתִי רוֹאָה תַּיִשׁ.','בַּדֶּרֶךְ תּוּתִי אוֹכֶלֶת תַּפּוּחַ.','תּוּתִי מַגִּיעָה לַטִּירָה.']},
  {t:'תּוּתִי בַּטִּירָה',cover:10,s:['לַטִּירָה יֵשׁ דֶּלֶת גְּדוֹלָה.','תּוּתִי פּוֹתַחַת אֶת הַדֶּלֶת.','בִּפְנִים יֵשׁ מֶלֶךְ עִם כֶּתֶר.','הַמֶּלֶךְ שָׂמֵחַ לִרְאוֹת אֶת תּוּתִי.','הַמֶּלֶךְ נוֹתֵן לְתוּתִי מַתָּנָה.']},
  {t:'יוֹם הוּלֶּדֶת לְסָבְתָא',cover:15,s:['לְסָבְתָא שֶׁל תּוּתִי יֵשׁ יוֹם הוּלֶּדֶת.','תּוּתִי כּוֹתֶבֶת לְסָבְתָא מִכְתָּב.','תּוּתִי עוֹטֶפֶת מַתָּנָה עִם סֶרֶט.','תּוּתִי מְתוֹפֶפֶת בַּתּוֹף.','בַּמַּתָּנָה יֵשׁ טַבַּעַת.']},
  {t:'תּוּתִי בַּצּוֹלֶלֶת',cover:18,s:['תּוּתִי נִכְנֶסֶת לַצּוֹלֶלֶת.','הַצּוֹלֶלֶת יוֹרֶדֶת לְמַטָּה.','תּוּתִי רוֹאָה תְּמָנוּן.','תּוּתִי רוֹאָה גַּם לִוְיָתָן.','הַצּוֹלֶלֶת חוֹזֶרֶת, וְתוּתִי אוֹמֶרֶת לְהִתְרָאוֹת.']}
-];
+]},
+ b:{dir:'bb',stories:[{"t": "בּוֹבִּי אוֹפֶה עוּגָה", "cover": 4, "s": ["בּוֹבִּי נִכְנָס לַמִּטְבָּח.", "בּוֹבִּי לוֹקֵחַ בֵּיצָה וְגַם בָּנָנָה.", "בּוֹבִּי מְעַרְבֵּב בַּקְּעָרָה.", "בּוֹבִּי אוֹפֶה עוּגַת בָּנָנָה.", "בּוֹבִּי מְבַקֵּשׁ: בּוֹאוּ לֶאֱכֹל!"]}, {"t": "בּוֹבִּי בַּבְּרֵכָה", "cover": 10, "s": ["בּוֹבִּי הוֹלֵךְ לַבְּרֵכָה.", "בּוֹבִּי לוֹקֵחַ בָּלוֹן גָּדוֹל.", "בַּבְּרֵכָה שׂוֹחֶה בַּרְוָז.", "בּוֹבִּי וְהַבַּרְוָז מְשַׂחֲקִים בַּבָּלוֹן.", "בּוֹבִּי קוֹפֵץ לַמַּיִם: בּוּם!"]}, {"t": "אֵיפֹה הַדֻּבִּי?", "cover": 14, "s": ["בּוֹבִּי מְחַפֵּשׂ אֶת הַדֻּבִּי שֶׁלּוֹ.", "הַדֻּבִּי לֹא בַּמִּטָּה.", "הַדֻּבִּי לֹא בָּאַמְבַּטְיָה.", "הִנֵּה הַדֻּבִּי, בָּאָרוֹן!", "בּוֹבִּי מְחַבֵּק אֶת הַדֻּבִּי."]}, {"t": "בּוֹבִּי בַּגִּנָּה", "cover": 19, "s": ["בּוֹבִּי יוֹצֵא לַגִּנָּה.", "בַּגִּנָּה יֵשׁ עֵץ עִם בַּלּוּטִים.", "בּוֹבִּי מוֹצֵא בַּלּוּט קָטָן עַל הָאֲדָמָה.", "בּוֹבִּי בּוֹנֶה בַּיִת קָטָן לַבַּלּוּט.", "עַכְשָׁו גַּם לַבַּלּוּט יֵשׁ בַּיִת!"]}]}};
+function isl(){const k=window.__ISLK;return SETS[k]?k:'t'}
+let K='t',STORIES=SETS.t.stories,DIR='tt';
+function useIsl(){K=isl();STORIES=SETS[K].stories;DIR=SETS[K].dir;let h='';try{h=((window.__SNDL||{})[K]||'').split('/').map(c=>'<b>'+c+'</b>').join('<i>·</i>')}catch(e){}document.querySelectorAll('#sbshelf .sndl,#sbook .top .sndl').forEach(e=>e.innerHTML=h);const m=document.querySelector('#sbcele img.m');if(m)m.src=DIR+'/mon/p_cheer.png';const st=document.querySelector('#sbook .bstage');if(st)st.style.setProperty('background-image','url('+DIR+'/bg/feed.jpg)','important')}
+
 const pad=n=>String(n).padStart(2,'0');
-const IMG=i=>'tt/story/s'+pad(i)+'.jpg', VOX=i=>'tt/vo/sent/s'+pad(i)+'.mp3';
+const IMG=i=>DIR+'/story/s'+pad(i)+'.jpg', VOX=i=>DIR+'/vo/sent/s'+pad(i)+'.mp3';
 const REC_MS=6500;
 const $b=id=>document.getElementById(id);
 
@@ -63,7 +68,7 @@ const st=document.createElement('style');st.textContent=css;document.head.append
 
 /* ---------- screens ---------- */
 const shelf=document.createElement('div');shelf.id='sbshelf';
-shelf.innerHTML=`<div class="shead"><button class="back navarrow" id="sbShelfBack" aria-label="חזרה לתותי"><img src="ui/back.png" alt=""></button><div class="sndl"><b>ט</b><i>·</i><b>ת</b></div></div><h3>תִּרְגּוּל מִשְׁפָּטִים</h3><div class="grid" id="sbGrid"></div>`;
+shelf.innerHTML=`<div class="shead"><button class="back navarrow" id="sbShelfBack" aria-label="חזרה"><img src="ui/back.png" alt=""></button><div class="sndl"><b>ט</b><i>·</i><b>ת</b></div></div><h3>תִּרְגּוּל מִשְׁפָּטִים</h3><div class="grid" id="sbGrid"></div>`;
 document.body.appendChild(shelf);
 
 const scr=document.createElement('section');scr.className='scr';scr.id='sbook';
@@ -86,7 +91,7 @@ const CARDHTML='<span class="gi"><img src="ic/book.png" alt=""></span>משפטי
 function addCard(){const g=$b('games');if(!g||$b('sentCard'))return;const b=document.createElement('button');b.className='g gbook';b.id='sentCard';b.type='button';b.innerHTML=CARDHTML;g.appendChild(b);
  b.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();openShelf()},true)}
 function fixCard(){const c=$b('sentCard');if(c&&c.innerHTML!==CARDHTML)c.innerHTML=CARDHTML}
-function markStart(){fixCard();const s=$b('start');if(!s)return;const h=($b('sndS')||{}).textContent||'';s.classList.toggle('tuti',h.includes('ט')&&h.includes('ת'))}
+function markStart(){fixCard();const s=$b('start');if(!s)return;const h=($b('sndS')||{}).textContent||'';s.classList.toggle('tuti',!!SETS[window.__ISLK])}
 addCard();setInterval(markStart,400);new MutationObserver(fixCard).observe($b('games')||document.body,{subtree:true,childList:true});
 
 /* ---------- audio ---------- */
@@ -164,12 +169,12 @@ function btns(o){[['sbListen','l'],['sbRec','r'],['sbReplay','p']].forEach(([id,
 
 /* ---------- shelf ---------- */
 let story=-1,page=0,done=JSON.parse(localStorage.getItem('sentDone')||'{}');
-function openShelf(){stopAudio();story=-1;scr.classList.remove('on');cele.classList.remove('on');shelf.classList.add('on');
+function openShelf(){useIsl();done=JSON.parse(localStorage.getItem('sentDone'+(K==='t'?'':K))||'{}');stopAudio();story=-1;scr.classList.remove('on');cele.classList.remove('on');shelf.classList.add('on');
  $b('sbGrid').innerHTML=STORIES.map((S,i)=>`<button data-i="${i}"><span class="st">${S.t}</span><img src="${IMG(S.cover)}" alt=""></button>`).join('');
  let sel=-1;const bs=[...$b('sbGrid').querySelectorAll('button')];
- bs.forEach(b=>{const i=+b.dataset.i;b.onclick=()=>{if(sel>=0)return;sel=i;bs.forEach((x,k)=>x.classList.toggle('sel',k===i));sfx('tap');playSrc('tt/vo/sent/title'+(i+1)+'.mp3',()=>setTimeout(()=>{if(shelf.classList.contains('on'))openStory(i)},250))}});
+ bs.forEach(b=>{const i=+b.dataset.i;b.onclick=()=>{if(sel>=0)return;sel=i;bs.forEach((x,k)=>x.classList.toggle('sel',k===i));sfx('tap');playSrc(DIR+'/vo/sent/title'+(i+1)+'.mp3',()=>setTimeout(()=>{if(shelf.classList.contains('on'))openStory(i)},250))}});
  setTimeout(()=>{if(shelf.classList.contains('on')&&sel<0)playSrc('tt/vo/sent/intro.mp3')},300);
- STORIES.forEach((S,i)=>{const a=new Audio();a.preload='auto';a.src='tt/vo/sent/title'+(i+1)+'.mp3'});}
+ STORIES.forEach((S,i)=>{const a=new Audio();a.preload='auto';a.src=DIR+'/vo/sent/title'+(i+1)+'.mp3'});}
 function toStart(){stopAudio();if(recStop)recStop();relMic();shelf.classList.remove('on');scr.classList.remove('on');cele.classList.remove('on');const s=$b('start');if(s)s.classList.add('on')}
 $b('sbShelfBack').onclick=toStart;
 $b('sbHome').onclick=()=>{stopAudio();if(recStop)recStop();relMic();openShelf()};
@@ -197,7 +202,7 @@ $b('sbOk').onclick=()=>{stopAudio();btns({});page++;setDots();sfx(pick(['yay1','
 $b('sbNo').onclick=()=>{stopAudio();btns({});sfx('again');face('t_grin');const [t,v]=pick(AGAIN);say(t);playSrc('tt/vo/sent/b/'+v+'.mp3',()=>startPage())};
 function flipNext(){const box=$b('sbBox');const cur=curPage();const nx=pageEl(page);nx.classList.add('under');box.insertBefore(nx,cur);flipSnd();cur.classList.add('flip');
  setTimeout(()=>{cur.remove();nx.classList.remove('under');fitText();face('t_grin');startPage()},620)}
-function endStory(){done[story]=1;localStorage.setItem('sentDone',JSON.stringify(done));say('');sfx('fanfare');
+function endStory(){done[story]=1;localStorage.setItem('sentDone'+(K==='t'?'':K),JSON.stringify(done));say('');sfx('fanfare');
  const [dt,dv]=pick(DONE);setTimeout(()=>playSrc('tt/vo/sent/b/'+dv+'.mp3'),900);
  $b('sbCeleT').textContent=dt;$b('sbStars').innerHTML=[0,1,2,3,4].map(k=>`<img src="ui/star.png" style="animation-delay:${k*.12}s" alt="">`).join('');
  $b('sbPlayMine').style.display='';(relMic(),cele.classList.add('on'))}
