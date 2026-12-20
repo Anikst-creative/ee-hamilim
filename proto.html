@@ -2375,7 +2375,7 @@ function balReady(){const a=$('arena');if(!a)return;let ov=document.createElemen
 function resetCtrl(){$('rec').disabled=false;$('rec').classList.remove('live');$('replay').disabled=true;$('parent').classList.remove('on');$('listen').disabled=false}
 function autoRec(ms){later(()=>{if(!busy&&!$('rec').disabled)startRec()},ms)}
 function voBusy(){try{if(VA&&!VA.ended&&!VA.paused)return true;if(window.speechSynthesis&&speechSynthesis.speaking)return true}catch(e){}return false}
-function autoRecVO(ms){const t0=Date.now();later(function tick(){if(busy||$('rec').disabled)return;if(voBusy()&&Date.now()-t0<ms+7000)return later(tick,50);startRec()},ms)}
+function autoRecVO(ms){try{typeof getMic==='function'&&getMic().catch(()=>{})}catch(e){}const t0=Date.now();later(function tick(){if(busy||$('rec').disabled)return;if(voBusy()&&Date.now()-t0<ms+7000)return later(tick,25);startRec()},ms)}
 function showCard(w){
   const cw=$('cw'),fy=$('fy'),c=$('card');
   cw.style.visibility='hidden';
@@ -2964,7 +2964,7 @@ function record(idx,done){const btn=$b('sbRec');let chunks=[],rec=null,fin=false
   try{const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));rec=new MediaRecorder(s,mt?{mimeType:mt}:undefined);
    rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
    rec.onstop=()=>{setTimeout(()=>{if(finished)return;rlog('onstop chunks='+chunks.length);if(!chunks.length||pcmPeak()>.002){fromPcm(chunks.length?'pref':'nochunks');return}const b=new Blob(chunks,{type:rec.mimeType||'audio/mp4'});boost(b).then(u=>finish(u))},150)}}catch(e){rlog('mrErr '+e);rec=null}
-  (()=>{if(fin)return;recTone();setTimeout(()=>{if(!fin)rate=1},420);try{rec&&rec.start()}catch(e){rlog('startErr '+e);rec=null}btn.style.setProperty('--rl',REC_MS+'ms');btn.classList.add('live');face('t_neutral');setTimeout(stop,REC_MS)})()
+  (()=>{if(fin)return;rate=1;recTone();try{rec&&rec.start()}catch(e){rlog('startErr '+e);rec=null}btn.style.setProperty('--rl',REC_MS+'ms');btn.classList.add('live');face('t_neutral');setTimeout(stop,REC_MS)})()
  }).catch(e=>{fin=true;recStop=null;rlog('micErr '+(e&&e.name));say('צריך לאשר מיקרופון');done(null)})}
 
 /* ---------- helpers ---------- */
@@ -2995,7 +2995,7 @@ function openStory(i){story=i;page=0;shelf.classList.remove('on');hideOthers();s
  for(let k=0;k<5;k++){const im=new Image();im.src=IMG(i*5+k+1);const a=new Audio();a.preload='auto';a.src=VOX(i*5+k+1)}
  const box=$b('sbBox');box.innerHTML='';box.appendChild(pageEl(0));fitText();face('t_grin');setTimeout(startPage,350)}
 function fitText(){const t=curPage().querySelector('.txt');t.style.fontSize='';const max=t.parentElement.clientWidth*.94;let fs=parseFloat(getComputedStyle(t).fontSize);let g=0;while(t.scrollWidth>max&&fs>14&&g++<30){fs-=1;t.style.fontSize=fs+'px'}}
-function startPage(){btns({});face('t_wow');say('תקשיבו...');const t=curPage().querySelector('.txt');t.classList.add('reading');
+function startPage(){mic().catch(()=>{});btns({});face('t_wow');say('תקשיבו...');const t=curPage().querySelector('.txt');t.classList.add('reading');
  playSrc(VOX(story*5+page+1),()=>{t.classList.remove('reading');yourTurn()})}
 let GUIDED=false;
 function yourTurn(){face('t_grin');say('עכשיו תורכם!');if(GUIDED){doRecord();return}playSrc('tt/vo/sent/b/vo_your_turn.mp3',()=>doRecord())}
