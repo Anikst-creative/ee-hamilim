@@ -128,7 +128,7 @@ function record(idx,done){const btn=$b('sbRec');let chunks=[],rec=null,fin=false
  mic().then(s=>{if(fin)return;const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));rec=new MediaRecorder(s,mt?{mimeType:mt}:undefined);
   rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
   rec.onstop=()=>{relMic();if(!chunks.length){done(null);return}const b=new Blob(chunks,{type:rec.mimeType||'audio/mp4'});boost(b).then(u=>{if(RECS[idx])URL.revokeObjectURL(RECS[idx]);RECS[idx]=u;done(u)})};
-  rec.start();btn.style.setProperty('--rl',REC_MS+'ms');btn.classList.add('live');sfx('tap');face('t_neutral');setTimeout(stop,REC_MS)
+  sfx('tap');setTimeout(()=>{if(fin)return;rec.start();btn.style.setProperty('--rl',REC_MS+'ms');btn.classList.add('live');face('t_neutral');setTimeout(stop,REC_MS)},350)
  }).catch(()=>{fin=true;recStop=null;say('צריך לאשר מיקרופון');done(null)})}
 
 /* ---------- helpers ---------- */
