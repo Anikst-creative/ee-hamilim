@@ -93,15 +93,17 @@ let MICS=null;
 /* one persistent audio element (unlocked on the first tap) – iPad only lets an element play outside a tap after it was started by a tap */
 const AE=new Audio();AE.setAttribute('playsinline','');AE.preload='auto';let AEtok=0,AEunlocked=false;
 const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
-function unlockAE(){if(AEunlocked)return;AEunlocked=true;try{AE.src=SILENT;const p=AE.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+const FXE=[0,1,2].map(()=>{const a=new Audio();a.setAttribute('playsinline','');a.preload='auto';return a});let FXi=0;
+function unlockAE(){if(AEunlocked)return;AEunlocked=true;[AE,...FXE].forEach(a=>{try{a.src=SILENT;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}})}
+function fx(src,vol){try{const a=FXE[FXi++%FXE.length];a.pause();a.src=src;a.volume=vol;a.currentTime=0;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 function stopAudio(){AEtok++;try{AE.onended=null;AE.onerror=null;AE.pause()}catch(e){}}
 function playSrc(src,done){stopAudio();const tok=AEtok;let f=false;const fin=()=>{if(f||tok!==AEtok)return;f=true;done&&done()};
  try{if(navigator.audioSession&&!MICS)navigator.audioSession.type='playback'}catch(e){}
  AE.onended=fin;AE.onerror=fin;AE.src=src;AE.currentTime=0;const p=AE.play();if(p&&p.catch)p.catch(()=>setTimeout(fin,50))}
 document.addEventListener('touchend',unlockAE,{capture:true});document.addEventListener('click',unlockAE,{capture:true});
 const FLIPA=new Audio('tt/vo/sent/pageflip.mp3');FLIPA.preload='auto';
-function flipSnd(){try{const a=FLIPA.cloneNode();a.volume=.9;a.play().catch(()=>{})}catch(e){}}
-function sfx(n){try{const a=new Audio('sfx/'+n+'.mp3');a.volume=.8;a.play().catch(()=>{})}catch(e){}}
+function flipSnd(){fx('tt/vo/sent/pageflip.mp3',1)}
+function sfx(n){fx('sfx/'+n+'.mp3',.8)}
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const PRAISE=[['מושלם!','vo_pretty2'],['אלופים!','vo_done2'],['איזה יופי!','vo_so_pretty']];
 const AGAIN=[['בואו ננסה עוד פעם!','vo_try_again'],['עוד פעם אחת?','vo_again2'],['ננסה שוב!','vo_again3']];
@@ -109,7 +111,7 @@ const DONE=[['כל הכבוד! הצלחתם!','vo_well_done'],['איזה כיף,
 
 /* ---------- recording ---------- */
 const RECS={};let recStop=null;
-async function mic(){if(MICS&&MICS.getAudioTracks().some(t=>t.readyState==='live'))return MICS;try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}MICS=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}});return MICS}
+async function mic(){if(MICS&&MICS.getAudioTracks().some(t=>t.readyState==='live'))return MICS;try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}MICS=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});return MICS}
 function relMic(){try{MICS&&MICS.getTracks().forEach(t=>t.stop())}catch(e){}MICS=null;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}}
 /* make quiet iPad recordings loud and clear (same idea as the word games) */
 let ACX=null;function acx(){try{if(!ACX)ACX=new (window.AudioContext||window.webkitAudioContext)();if(ACX.state==='suspended')ACX.resume()}catch(e){}return ACX}
@@ -124,11 +126,11 @@ function boost(blob){const raw=URL.createObjectURL(blob);const C=acx();if(!C)ret
   for(let i=0;i<n;i++){let v=Math.tanh(x[i]*g*1.1)/Math.tanh(1.1);v=Math.max(-1,Math.min(1,v*.97));out.setInt16(44+i*2,v*32767,true)}
   URL.revokeObjectURL(raw);return URL.createObjectURL(new Blob([out],{type:'audio/wav'}))}).catch(()=>raw)}
 function record(idx,done){const btn=$b('sbRec');let chunks=[],rec=null,fin=false;
- const stop=()=>{if(fin)return;fin=true;recStop=null;btn.classList.remove('live');sfx('recEnd');try{if(rec&&rec.state!=='inactive')rec.stop();else done(null)}catch(e){done(null)}};recStop=stop;
+ const stop=()=>{if(fin)return;fin=true;recStop=null;btn.classList.remove('live');sfx('recEnd');try{if(rec&&rec.state!=='inactive'){try{rec.requestData()}catch(e){}rec.stop()}else done(null)}catch(e){done(null)}};recStop=stop;
  mic().then(s=>{if(fin)return;const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));rec=new MediaRecorder(s,mt?{mimeType:mt}:undefined);
   rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
-  rec.onstop=()=>{relMic();if(!chunks.length){done(null);return}const b=new Blob(chunks,{type:rec.mimeType||'audio/mp4'});boost(b).then(u=>{if(RECS[idx])URL.revokeObjectURL(RECS[idx]);RECS[idx]=u;done(u)})};
-  sfx('tap');setTimeout(()=>{if(fin)return;rec.start();btn.style.setProperty('--rl',REC_MS+'ms');btn.classList.add('live');face('t_neutral');setTimeout(stop,REC_MS)},350)
+  rec.onstop=()=>{setTimeout(()=>{relMic();if(!chunks.length){done(null);return}const b=new Blob(chunks,{type:rec.mimeType||'audio/mp4'});boost(b).then(u=>{if(RECS[idx])URL.revokeObjectURL(RECS[idx]);RECS[idx]=u;done(u)})},120)};
+  sfx('tap');setTimeout(()=>{if(fin)return;rec.start(1000);btn.style.setProperty('--rl',REC_MS+'ms');btn.classList.add('live');face('t_neutral');setTimeout(stop,REC_MS)},350)
  }).catch(()=>{fin=true;recStop=null;say('צריך לאשר מיקרופון');done(null)})}
 
 /* ---------- helpers ---------- */
@@ -143,7 +145,7 @@ let story=-1,page=0,done=JSON.parse(localStorage.getItem('sentDone')||'{}');
 function openShelf(){stopAudio();story=-1;scr.classList.remove('on');cele.classList.remove('on');shelf.classList.add('on');
  $b('sbGrid').innerHTML=STORIES.map((S,i)=>`<button data-i="${i}"><span class="st">${S.t}</span><img src="${IMG(S.cover)}" alt="">${done[i]?'<span class="done">✓ קראנו</span>':''}</button>`).join('');
  let sel=-1;const bs=[...$b('sbGrid').querySelectorAll('button')];
- bs.forEach(b=>{const i=+b.dataset.i;b.onclick=()=>{if(sel===i){openStory(i);return}sel=i;bs.forEach((x,k)=>x.classList.toggle('sel',k===i));sfx('tap');playSrc('tt/vo/sent/title'+(i+1)+'.mp3')}});
+ bs.forEach(b=>{const i=+b.dataset.i;b.onclick=()=>{if(sel>=0)return;sel=i;bs.forEach((x,k)=>x.classList.toggle('sel',k===i));sfx('tap');playSrc('tt/vo/sent/title'+(i+1)+'.mp3',()=>setTimeout(()=>{if(shelf.classList.contains('on'))openStory(i)},250))}});
  setTimeout(()=>{if(shelf.classList.contains('on')&&sel<0)playSrc('tt/vo/sent/intro.mp3')},300);
  STORIES.forEach((S,i)=>{const a=new Audio();a.preload='auto';a.src='tt/vo/sent/title'+(i+1)+'.mp3'});}
 function toStart(){stopAudio();if(recStop)recStop();relMic();shelf.classList.remove('on');scr.classList.remove('on');cele.classList.remove('on');const s=$b('start');if(s)s.classList.add('on')}
