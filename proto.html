@@ -578,8 +578,8 @@ const SFX=(()=>{let ctx=null,on=true;
     grab:()=>tone(440,660,.1,'triangle',.15),
     land:()=>{tone(784,0,.12,'triangle',.18);tone(1175,0,.2,'sine',.14,.07)},
     miss:()=>tone(330,220,.18,'sine',.12),
-    recStart:()=>{tone(660,0,.13,'triangle',.5);tone(880,0,.13,'triangle',.5,.11);tone(1320,0,.26,'sine',.45,.22)},
-    recEnd:()=>{tone(990,0,.09,'sine',.16);tone(660,0,.12,'sine',.16,.1)},
+    recStart:()=>{tone(660,0,.13,'triangle',1);tone(880,0,.13,'triangle',1,.11);tone(1320,0,.26,'sine',.95,.22)},
+    recEnd:()=>{tone(990,0,.09,'sine',.6);tone(660,0,.12,'sine',.6,.1)},
     ok:()=>[523,659,784,1047].forEach((f,i)=>tone(f,0,.16,'triangle',.16,i*.07)),
     again:()=>tone(440,392,.18,'sine',.1),
     fanfare:()=>{[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,0,.22,'triangle',.11,i*.12));for(let i=0;i<8;i++)tone(1800+Math.random()*1600,0,.07,'sine',.03,.6+i*.07)}
@@ -587,7 +587,7 @@ const SFX=(()=>{let ctx=null,on=true;
   // ElevenLabs sound files (fallback: synth above)
   const FILES=['pop','whoosh','chomp','gulp','grow1','grow2','pick','boom','grab','land','miss','recEnd','ok','again','fanfare'],BUF={};let loading=false,growN=0,lastChomp=0;
   const load=()=>{if(loading)return;const c=C();if(!c)return;loading=true;FILES.forEach(n=>fetch('sfx/'+n+'.mp3').then(r=>r.arrayBuffer()).then(a=>c.decodeAudioData(a)).then(b=>BUF[n]=b).catch(()=>{}))};
-  const play=n=>{const c=C();if(!c||!on||!BUF[n])return false;const s=c.createBufferSource(),g=c.createGain();g.gain.value=.9;s.buffer=BUF[n];s.connect(g).connect(c.destination);s.start();return true};
+  const play=n=>{const c=C();if(!c||!on||!BUF[n])return false;const s=c.createBufferSource(),g=c.createGain();g.gain.value=n==='recEnd'?2.4:.9;s.buffer=BUF[n];if(n==='recEnd'){if(!play.lim){const L=c.createDynamicsCompressor();L.threshold.value=-6;L.ratio.value=20;L.attack.value=.002;L.release.value=.1;L.connect(c.destination);play.lim=L}s.connect(g).connect(play.lim)}else s.connect(g).connect(c.destination);s.start();return true};
   Object.keys(S).forEach(k=>{const syn=S[k];S[k]=()=>{if(!on)return;load();
     if(k==='chomp'){const t=Date.now();if(BUF.chomp){if(t-lastChomp<1300)return;lastChomp=t}}
     const f=k==='grow'?('grow'+(1+(growN++%2))):k;if(!play(f))syn()}});
@@ -2914,7 +2914,7 @@ function playSrc(src,done){stopAudio();const tok=AEtok;let f=false;const fin=()=
 document.addEventListener('touchend',unlockAE,{capture:true});document.addEventListener('click',unlockAE,{capture:true});
 const FLIPA=new Audio('tt/vo/sent/pageflip.mp3');FLIPA.preload='auto';
 function flipSnd(){fx('tt/vo/sent/pageflip.mp3',1)}
-function sfx(n){fx('sfx/'+n+'.mp3',.8)}
+function sfx(n){fx('sfx/'+n+'.mp3',n==='recEnd'?1:.8)}
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const PRAISE=[['מושלם!','vo_pretty2'],['אלופים!','vo_done2'],['איזה יופי!','vo_so_pretty']];
 const AGAIN=[['בואו ננסה עוד פעם!','vo_try_again'],['עוד פעם אחת?','vo_again2'],['ננסה שוב!','vo_again3']];

@@ -109,7 +109,7 @@ function playSrc(src,done){stopAudio();const tok=AEtok;let f=false;const fin=()=
 document.addEventListener('touchend',unlockAE,{capture:true});document.addEventListener('click',unlockAE,{capture:true});
 const FLIPA=new Audio('tt/vo/sent/pageflip.mp3');FLIPA.preload='auto';
 function flipSnd(){fx('tt/vo/sent/pageflip.mp3',1)}
-function sfx(n){fx('sfx/'+n+'.mp3',.8)}
+function sfx(n){fx('sfx/'+n+'.mp3',n==='recEnd'?1:.8)}
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const PRAISE=[['מושלם!','vo_pretty2'],['אלופים!','vo_done2'],['איזה יופי!','vo_so_pretty']];
 const AGAIN=[['בואו ננסה עוד פעם!','vo_try_again'],['עוד פעם אחת?','vo_again2'],['ננסה שוב!','vo_again3']];
