@@ -22,7 +22,8 @@ const css=`
 #start.tuti #games .g.gbook{display:flex}
 #start.tuti .games{grid-template-columns:repeat(4,minmax(0,1fr))}
 #sbook .bstage{position:relative;grid-column:1;grid-row:2;min-height:0;flex:1;overflow:hidden;background:#cfe9f2 url(tt/bg/feed.jpg) center/cover no-repeat!important;display:flex;align-items:center;justify-content:center;perspective:2200px}
-#sbook .bookbox{position:relative;height:92%;aspect-ratio:1.06/1;max-width:78%}
+#sbook .bstage{container-type:size}
+#sbook .bookbox{position:relative;aspect-ratio:1.06/1;height:auto;width:min(92cqh * 1.06,100cqw - 2 * clamp(165px,21cqw,260px))}
 #sbook .page{position:absolute;inset:0;background:#fffdf7;border-radius:16px 6px 6px 16px;box-shadow:0 10px 30px rgba(80,50,10,.18), inset -16px 0 18px -14px rgba(80,50,10,.35);display:flex;flex-direction:column;align-items:center;padding:3.5% 3.5% 2%;box-sizing:border-box;transform-origin:right center;backface-visibility:hidden;will-change:transform}
 #sbook .page img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;display:block}
 #sbook .page .txt{flex:1;display:flex;align-items:center;justify-content:center;white-space:nowrap;font-size:clamp(20px,3.6dvh,36px);color:#3b2c1c;font-weight:500;padding-top:2%}
