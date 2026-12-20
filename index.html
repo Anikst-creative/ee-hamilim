@@ -156,7 +156,7 @@ body,button{-webkit-user-select:none;user-select:none}
 .isle .mon img{height:100%;display:block}
 .isle .mon .bl{position:absolute;inset:0;opacity:0}
 .isle .mon::before{content:'';position:absolute;left:50%;bottom:-4%;width:68%;height:9%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse closest-side,rgba(40,30,20,.3) 50%,rgba(40,30,20,0) 100%);z-index:-1;pointer-events:none}
-.isle .tag{position:absolute;left:50%;top:calc(var(--wl) * 100% - 6px);transform:translateX(-50%);min-width:64px;height:64px;display:grid;place-items:center;background:#fff;border:4px solid var(--ink);border-radius:32px;font-size:36px;padding:0 12px;line-height:1;color:var(--ink);box-shadow:0 5px 0 rgba(0,0,0,.18);white-space:nowrap;-webkit-text-stroke:1px currentColor}
+.isle .tag{position:absolute;left:50%;top:calc(var(--wl) * 100% - 6px);transform:translateX(-50%);min-width:var(--tg,64px);height:var(--tg,64px);display:grid;place-items:center;background:#fff;border:calc(var(--tg,64px) * .0625) solid var(--ink);border-radius:calc(var(--tg,64px) / 2);font-size:calc(var(--tg,64px) * .56);padding:0 12px;line-height:1;color:var(--ink);box-shadow:0 5px 0 rgba(0,0,0,.18);white-space:nowrap;-webkit-text-stroke:1px currentColor}
 .isle.live .tag{background:var(--orange);color:#fff;border-color:var(--ink)}
 .fog{position:absolute;transform:translate(-50%,-50%);width:var(--w);aspect-ratio:1.5;border:0;padding:0;background:none}
 .fog i{position:absolute;inset:18% 6% 22%;background:rgba(255,255,255,.75);border-radius:999px;box-shadow:30px -26px 0 -6px rgba(255,255,255,.75),-34px -18px 0 -10px rgba(255,255,255,.7)}
@@ -768,13 +768,13 @@ const YS=[.42,.70,.30,.62,.36,.72,.28,.58,.44,.68,.32,.60];
 function wavyPath(y0,sag,amp,seed){let d='';for(let i=0;i<=60;i++){const x=2+i*96/60,u=(x-50)/48,y=y0+sag*Math.sqrt(Math.max(0,1-u*u))+Math.sin(i*0.9+seed)*amp;d+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(2)}return d}
 function foam(it){return `<svg class="foam" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path class="f1" d="${wavyPath(4,9,1.1,0)}"/><path class="f2" d="${wavyPath(8,9,1.0,2)}"/><path class="f3" d="${wavyPath(12.5,8,0.8,4)}"/></svg>`}
 function drawMap(){
-  const o=$('ocean'),VH=$('world').clientHeight||window.innerHeight,H=VH;o.style.height='';const w=Math.round(Math.min(300,Math.max(120,H*.36))),step=Math.round(w*.92);
+  const o=$('ocean'),VH=$('world').clientHeight||window.innerHeight,H=VH;o.style.height='';const w=Math.round(Math.min(300,Math.max(70,H*(H<560?.29:.36)))),step=Math.round(w*.92);const TG=Math.round(Math.max(30,Math.min(64,w*.22)));
   const total=ISLES.length+rest.length,width=step*total+w;
   o.style.width=width+'px';
   let html='<div class="wv"></div><div class="wv b"></div>';
-  ISLES.forEach((it,i)=>{const x=width-(w*.7+i*step),y=H*YS[i%YS.length];
+  ISLES.forEach((it,i)=>{const x=width-(w*.7+i*step),y=Math.max(w*.95,Math.min(H-w*.62-TG*.5,H*YS[i%YS.length]));
     const mon=it.mon==='lulu'?`<span class="mon" id="mapLulu"><img src="neutral.png" alt=""><img class="bl" src="blink.png" alt=""></span>`:(it.mon==='tuti'||it.mon==='romi'||it.mon==='shuki'||it.mon==='tsipi'||it.mon==='sason'||it.mon==='zigi'||it.mon==='m_orange'||it.mon==='m_peach'||it.mon==='m_teal'||it.mon==='m_pink'||it.mon==='m_cloud'||it.mon==='m_lime'||it.mon==='m_mint'||it.mon==='m_drop'||it.mon==='m_blue3'||it.mon==='m_yellow')?`<span class="mon mapBlink"><img src="isl/${it.mon.startsWith('m_')?it.mon:'m_'+it.mon}.png" alt=""><img class="bl" src="isl/${it.mon.startsWith('m_')?it.mon:'m_'+it.mon}_b.png" alt=""></span>`:`<span class="mon"><img src="isl/${it.mon}.png" alt=""></span>`;
-    html+=`<button class="isle${it.live?' live':''}" ${it.live?'data-to="start" data-isl="'+it.isl+'"':''} data-s="${it.s}" style="right:${width-x}px;top:${y}px;--w:${w}px;--mb:${Math.round(w*it.mb)}px;--d:${-i*.7}s;--wl:${it.wl||.72};--tb:${Math.round(w*(it.tb||0))}px;transform:translate(50%,-50%)"><span class="bob"><i class="halo"></i><img class="land"${it.wl?'':''} src="isl/${it.land}.png" alt="">${mon}<span class="tag">${it.s}</span></span></button>`});
+    html+=`<button class="isle${it.live?' live':''}" ${it.live?'data-to="start" data-isl="'+it.isl+'"':''} data-s="${it.s}" style="right:${width-x}px;top:${y}px;--w:${w}px;--mb:${Math.round(w*it.mb)}px;--d:${-i*.7}s;--wl:${it.wl||.72};--tb:${Math.round(w*(it.tb||0))}px;--tg:${TG}px;transform:translate(50%,-50%)"><span class="bob"><i class="halo"></i><img class="land"${it.wl?'':''} src="isl/${it.land}.png" alt="">${mon}<span class="tag">${it.s}</span></span></button>`});
   rest.forEach((s,j)=>{const i=ISLES.length+j,x=width-(w*.7+i*step),y=H*YS[i%YS.length];
     html+=`<button class="fog" data-s="${s}" style="right:${width-x}px;top:${y}px;--w:${w*.8}px;transform:translate(50%,-50%)"><i></i><span>${s}</span></button>`});
   o.innerHTML=html;
@@ -2239,7 +2239,7 @@ function setIsland(k){CUR=ISL[k]||ISL.l;{const h=(SNDL[k]||SNDL.l).split('/').ma
  document.querySelectorAll('img[data-laugh]').forEach(i=>i.src=CUR.face('laugh'));
  try{summary()}catch(e){}}
 (()=>{const W=$('world');let d=null,moved=0;W.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;d={x:e.clientX,y:e.clientY,l:W.scrollLeft,t:W.scrollTop};moved=0});window.addEventListener('pointermove',e=>{if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(Math.abs(dx)+Math.abs(dy)>5)moved=1;W.scrollLeft=d.l-dx;W.scrollTop=d.t-dy});window.addEventListener('pointerup',()=>{d=null});W.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault();moved=0}},true)})();
-drawMap();window.addEventListener('resize',()=>{if($('map').classList.contains('on'))drawMap()});
+drawMap();{let LH=0;const rd=()=>{if(!$('map').classList.contains('on'))return;const h=$('world').clientHeight;if(h&&h!==LH){LH=h;drawMap()}};const rdd=()=>{rd();setTimeout(rd,250);setTimeout(rd,700)};window.addEventListener('resize',rdd);window.addEventListener('orientationchange',rdd);if(window.visualViewport)visualViewport.addEventListener('resize',rdd);new MutationObserver(rdd).observe($('map'),{attributes:true,attributeFilter:['class']});setTimeout(rdd,300)}
 $('world').addEventListener('click',e=>{const t=e.target.closest('.isle:not(.live),.fog');if(!t)return;const b=$('bub'),r=t.getBoundingClientRect();
   b.textContent=t.classList.contains('fog')?'האי של '+t.dataset.s+' עוד בערפל':'האי של '+t.dataset.s+' יהיה פתוח בקרוב';
   b.style.left=(r.left+r.width/2)+'px';b.style.top=(r.top+r.height*.2)+'px';b.classList.add('on');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('on'),1600)});
@@ -2793,6 +2793,7 @@ $('replayAll').addEventListener('click',()=>$('play').click());
 /* every screen fits exactly the visible area (iPad: 100vh can be taller than what is seen) */
 .scr.on{position:fixed!important;top:0;right:0;bottom:0;left:0;height:auto!important;min-height:0!important}
 html,body{overflow:hidden!important;overscroll-behavior:none}
+@media (max-height:560px){#map .mhead h1{font-size:20px}#map .mhead p{font-size:11px}#map .mhead{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 8px)}}
 </style>
 <script>
 (()=>{const g=document.getElementById('game'),ov=document.getElementById('pauseov'),pb=document.getElementById('pauseb');let pausedAudio=[];
