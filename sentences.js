@@ -112,7 +112,7 @@ function fx(src,vol){wplay(src,vol).catch(()=>{try{const a=FXE[FXi++%FXE.length]
 function stopAudio(){AEtok++;try{if(WSRC){WSRC.onended=null;WSRC.stop()}}catch(e){}WSRC=null;try{AE.onended=null;AE.onerror=null;AE.pause()}catch(e){}}
 function playSrc(src,done){stopAudio();const tok=AEtok;let f=false;const fin=()=>{if(f||tok!==AEtok)return;f=true;done&&done()};
  
- wplay(src,src.startsWith('blob:')?1:2.6,fin).then(n=>{if(tok!==AEtok){try{n.onended=null;n.stop()}catch(e){}return}WSRC=n}).catch(()=>{if(tok!==AEtok)return;rlog('html play '+src.slice(0,30));AE.onended=fin;AE.onerror=fin;AE.src=src;AE.currentTime=0;const p=AE.play();if(p&&p.catch)p.catch(()=>setTimeout(fin,50))})}
+ wplay(src,src.startsWith('blob:')?1:1.4,fin).then(n=>{if(tok!==AEtok){try{n.onended=null;n.stop()}catch(e){}return}WSRC=n}).catch(()=>{if(tok!==AEtok)return;rlog('html play '+src.slice(0,30));AE.onended=fin;AE.onerror=fin;AE.src=src;AE.currentTime=0;const p=AE.play();if(p&&p.catch)p.catch(()=>setTimeout(fin,50))})}
 document.addEventListener('touchend',unlockAE,{capture:true});document.addEventListener('click',unlockAE,{capture:true});
 const FLIPA=new Audio('tt/vo/sent/pageflip.mp3');FLIPA.preload='auto';
 function flipSnd(){fx('tt/vo/sent/pageflip.mp3',1)}
