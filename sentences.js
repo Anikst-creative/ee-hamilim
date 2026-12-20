@@ -183,3 +183,4 @@ $b('sbPlayMine').onclick=()=>{cele.classList.remove('on');const box=$b('sbBox');
    else{$b('sbCeleT').textContent='איזה סיפור יפה סיפרתם!';$b('sbPlayMine').style.display='none';sfx('fanfare');cele.classList.add('on');setTimeout(()=>playSrc('tt/vo/sent/nicestory.mp3'),900)}})};playSrc('tt/vo/sent/yourstory.mp3',()=>setTimeout(step,250))};
 window.__SENT={openShelf,STORIES};
 })();
+;(function(){const sp=document.getElementById('splash');if(!sp)return;let done=0;const go=()=>{if(done)return;done=1;try{const a=new Audio('sfx/jingle.mp3');a.volume=.8;a.play().catch(()=>{})}catch(e){}};sp.addEventListener('pointerdown',go,{capture:true});sp.addEventListener('click',go,{capture:true})})();
