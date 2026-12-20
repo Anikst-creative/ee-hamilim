@@ -95,11 +95,17 @@ const AE=new Audio();AE.setAttribute('playsinline','');AE.preload='auto';let AEt
 const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
 const FXE=[0,1,2].map(()=>{const a=new Audio();a.setAttribute('playsinline','');a.preload='auto';return a});let FXi=0;
 function unlockAE(){if(AEunlocked)return;AEunlocked=true;[AE,...FXE].forEach(a=>{try{a.src=SILENT;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}})}
-function fx(src,vol){try{const a=FXE[FXi++%FXE.length];a.pause();a.src=src;a.volume=vol;a.currentTime=0;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
-function stopAudio(){AEtok++;try{AE.onended=null;AE.onerror=null;AE.pause()}catch(e){}}
+
+
+/* all book audio plays through Web Audio, like the word games (HTML audio elements upset the iPad microphone) */
+const ABC=new Map();function wbuf(src){if(ABC.has(src))return ABC.get(src);const C=acx();const pr=fetch(src).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(ab=>new Promise((ok,no)=>{const q=C.decodeAudioData(ab,ok,no);if(q&&q.catch)q.catch(no)}));if(!src.startsWith('blob:'))ABC.set(src,pr);pr.catch(()=>ABC.delete(src));return pr}
+let WSRC=null;
+function wplay(src,vol,onend){const C=acx();if(!C)return Promise.reject();return (C.state==='suspended'?C.resume():Promise.resolve()).then(()=>wbuf(src)).then(buf=>{const n=C.createBufferSource(),g=C.createGain();g.gain.value=vol;n.buffer=buf;n.connect(g).connect(C.destination);if(onend)n.onended=onend;n.start();return n})}
+function fx(src,vol){wplay(src,vol).catch(()=>{try{const a=FXE[FXi++%FXE.length];a.pause();a.src=src;a.volume=vol;a.currentTime=0;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}})}
+function stopAudio(){AEtok++;try{if(WSRC){WSRC.onended=null;WSRC.stop()}}catch(e){}WSRC=null;try{AE.onended=null;AE.onerror=null;AE.pause()}catch(e){}}
 function playSrc(src,done){stopAudio();const tok=AEtok;let f=false;const fin=()=>{if(f||tok!==AEtok)return;f=true;done&&done()};
  try{if(navigator.audioSession&&!MICS)navigator.audioSession.type='playback'}catch(e){}
- AE.onended=fin;AE.onerror=fin;AE.src=src;AE.currentTime=0;const p=AE.play();if(p&&p.catch)p.catch(()=>setTimeout(fin,50))}
+ wplay(src,1,fin).then(n=>{if(tok!==AEtok){try{n.onended=null;n.stop()}catch(e){}return}WSRC=n}).catch(()=>{if(tok!==AEtok)return;rlog('html play '+src.slice(0,30));AE.onended=fin;AE.onerror=fin;AE.src=src;AE.currentTime=0;const p=AE.play();if(p&&p.catch)p.catch(()=>setTimeout(fin,50))})}
 document.addEventListener('touchend',unlockAE,{capture:true});document.addEventListener('click',unlockAE,{capture:true});
 const FLIPA=new Audio('tt/vo/sent/pageflip.mp3');FLIPA.preload='auto';
 function flipSnd(){fx('tt/vo/sent/pageflip.mp3',1)}
@@ -135,7 +141,7 @@ function pcmWav(bufs,sr){let n=0;bufs.forEach(b=>n+=b.length);if(!n)return null;
  return URL.createObjectURL(new Blob([out],{type:'audio/wav'}))}
 function record(idx,done){const btn=$b('sbRec');let chunks=[],rec=null,fin=false,pcm=[],node=null,srcN=null,sr=44100,rate=0,finished=false;
  const finish=u=>{if(finished)return;finished=true;try{node&&node.disconnect();srcN&&srcN.disconnect()}catch(e){}relMic();if(u){if(RECS[idx])URL.revokeObjectURL(RECS[idx]);RECS[idx]=u}rlog('done '+(u?'ok':'EMPTY'));done(u||null)};
- const fromPcm=why=>{const u=pcmWav(pcm,sr);rlog('pcm '+why+' '+pcm.length+' bufs');finish(u)};
+ const fromPcm=why=>{let pk=0;pcm.forEach(b=>{for(let i=0;i<b.length;i+=8){const v=Math.abs(b[i]);if(v>pk)pk=v}});const u=pcmWav(pcm,sr);rlog('pcm '+why+' '+pcm.length+' bufs peak='+pk.toFixed(4));finish(u)};
  const stop=()=>{if(fin)return;fin=true;recStop=null;btn.classList.remove('live');rlog('stop rec='+(rec&&rec.state)+' chunks='+chunks.length+' pcm='+pcm.length);
   let ok=false;try{if(rec&&rec.state!=='inactive'){try{rec.requestData()}catch(e){}rec.stop();ok=true}}catch(e){rlog('stopErr '+e)}
   if(!ok){fromPcm('norec');return}setTimeout(()=>{if(!finished)fromPcm('timeout')},2500);sfx('recEnd')};recStop=stop;
@@ -157,7 +163,7 @@ function btns(o){[['sbListen','l'],['sbRec','r'],['sbReplay','p']].forEach(([id,
 /* ---------- shelf ---------- */
 let story=-1,page=0,done=JSON.parse(localStorage.getItem('sentDone')||'{}');
 function openShelf(){stopAudio();story=-1;scr.classList.remove('on');cele.classList.remove('on');shelf.classList.add('on');
- $b('sbGrid').innerHTML=STORIES.map((S,i)=>`<button data-i="${i}"><span class="st">${S.t}</span><img src="${IMG(S.cover)}" alt="">${done[i]?'<span class="done">✓ קראנו</span>':''}</button>`).join('');
+ $b('sbGrid').innerHTML=STORIES.map((S,i)=>`<button data-i="${i}"><span class="st">${S.t}</span><img src="${IMG(S.cover)}" alt=""></button>`).join('');
  let sel=-1;const bs=[...$b('sbGrid').querySelectorAll('button')];
  bs.forEach(b=>{const i=+b.dataset.i;b.onclick=()=>{if(sel>=0)return;sel=i;bs.forEach((x,k)=>x.classList.toggle('sel',k===i));sfx('tap');playSrc('tt/vo/sent/title'+(i+1)+'.mp3',()=>setTimeout(()=>{if(shelf.classList.contains('on'))openStory(i)},250))}});
  setTimeout(()=>{if(shelf.classList.contains('on')&&sel<0)playSrc('tt/vo/sent/intro.mp3')},300);
@@ -182,7 +188,7 @@ function yourTurn(){face('t_grin');say('עכשיו תורכם!');if(GUIDED){setT
 function doRecord(){btns({r:1});record(story*5+page,url=>{if(!url){say('ננסה שוב!');playSrc('tt/vo/sent/b/vo_again3.mp3');face('t_grin');btns({l:1,r:1});return}
   face('t_open');say('שומעים את עצמכם...');btns({});const after=()=>{face('t_grin');say('איך היה?');if(!GUIDED)playSrc('tt/vo/sent/b/vo_how_was_it.mp3');GUIDED=true;btns({l:1,r:1,p:1,y:1})};if(GUIDED)playSrc(url,after);else playSrc('tt/vo/sent/b/vo_listen_self.mp3',()=>playSrc(url,after))})}
 $b('sbListen').onclick=()=>{if(recStop)return;btns({});const t=curPage().querySelector('.txt');t.classList.add('reading');face('t_wow');playSrc(VOX(story*5+page+1),()=>{t.classList.remove('reading');face('t_grin');const has=!!RECS[story*5+page];btns({l:1,r:1,p:has,y:has})})};
-$b('sbRec').onclick=()=>{if(recStop){recStop();return}stopAudio();doRecord()};
+$b('sbRec').onclick=()=>{if(recStop){if($b('sbRec').classList.contains('live'))recStop();return}stopAudio();doRecord()};
 $b('sbReplay').onclick=()=>{const u=RECS[story*5+page];if(!u)return;btns({});face('t_open');playSrc(u,()=>{face('t_grin');btns({l:1,r:1,p:1,y:1})})};
 $b('sbOk').onclick=()=>{stopAudio();btns({});page++;setDots();sfx(pick(['yay1','yay2','yay3','yay4','yay5','yay6']));face(pick(['p_cheer','p_clap','p_jump','p_thumb']));hop();if(page<5){const [t,v]=pick(PRAISE);say(t);playSrc('tt/vo/sent/b/'+v+'.mp3',()=>flipNext())}else{say('');setTimeout(endStory,500)}};
 $b('sbNo').onclick=()=>{stopAudio();btns({});sfx('again');face('t_grin');const [t,v]=pick(AGAIN);say(t);playSrc('tt/vo/sent/b/'+v+'.mp3',()=>startPage())};
