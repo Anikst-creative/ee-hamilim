@@ -163,7 +163,7 @@ function startPage(){btns({});face('t_wow');say('תקשיבו...');const t=curPa
  playSrc(VOX(story*5+page+1),()=>{t.classList.remove('reading');yourTurn()})}
 let GUIDED=false;
 function yourTurn(){face('t_grin');say('עכשיו תורכם!');if(GUIDED){setTimeout(doRecord,350);return}playSrc('vo/vo_your_turn.mp3',()=>doRecord())}
-function doRecord(){btns({r:1});record(story*5+page,url=>{if(!url){say('לא שמענו – לוחצים על המיקרופון');face('t_grin');btns({l:1,r:1});return}
+function doRecord(){btns({r:1});record(story*5+page,url=>{if(!url){say('ננסה שוב!');playSrc('vo/vo_again3.mp3');face('t_grin');btns({l:1,r:1});return}
   face('t_open');say('שומעים את עצמכם...');btns({});const after=()=>{face('t_grin');say('איך היה?');if(!GUIDED)playSrc('vo/vo_how_was_it.mp3');GUIDED=true;btns({l:1,r:1,p:1,y:1})};if(GUIDED)playSrc(url,after);else playSrc('vo/vo_listen_self.mp3',()=>playSrc(url,after))})}
 $b('sbListen').onclick=()=>{if(recStop)return;btns({});const t=curPage().querySelector('.txt');t.classList.add('reading');face('t_wow');playSrc(VOX(story*5+page+1),()=>{t.classList.remove('reading');face('t_grin');const has=!!RECS[story*5+page];btns({l:1,r:1,p:has,y:has})})};
 $b('sbRec').onclick=()=>{if(recStop){recStop();return}stopAudio();doRecord()};
@@ -177,9 +177,9 @@ function endStory(){done[story]=1;localStorage.setItem('sentDone',JSON.stringify
  $b('sbCeleT').textContent=dt;$b('sbStars').innerHTML=[0,1,2,3,4].map(k=>`<img src="ui/star.png" style="animation-delay:${k*.12}s" alt="">`).join('');
  $b('sbPlayMine').style.display='';cele.classList.add('on')}
 $b('sbNext').onclick=()=>openShelf();
-$b('sbPlayMine').onclick=()=>{cele.classList.remove('on');const box=$b('sbBox');box.innerHTML='';page=0;setDots();box.appendChild(pageEl(0));fitText();btns({});say('הסיפור שלכם!');face('p_hug');
+$b('sbPlayMine').onclick=()=>{cele.classList.remove('on');const box=$b('sbBox');box.innerHTML='';page=0;setDots();box.appendChild(pageEl(0));fitText();btns({});say('בואו נשמע את הסיפור שלכם!');face('p_hug');
  const step=()=>{const t=curPage().querySelector('.txt');t.classList.add('reading');const u=RECS[story*5+page]||VOX(story*5+page+1);
   playSrc(u,()=>{t.classList.remove('reading');page++;setDots();if(page<5){const cur=curPage();const nx=pageEl(page);nx.classList.add('under');box.insertBefore(nx,cur);flipSnd();cur.classList.add('flip');setTimeout(()=>{cur.remove();nx.classList.remove('under');fitText();step()},620)}
-   else{$b('sbCeleT').textContent='איזה סיפור יפה סיפרתם!';$b('sbPlayMine').style.display='none';sfx('fanfare');cele.classList.add('on')}})};setTimeout(step,500)};
+   else{$b('sbCeleT').textContent='איזה סיפור יפה סיפרתם!';$b('sbPlayMine').style.display='none';sfx('fanfare');cele.classList.add('on');setTimeout(()=>playSrc('tt/vo/sent/nicestory.mp3'),900)}})};playSrc('tt/vo/sent/yourstory.mp3',()=>setTimeout(step,250))};
 window.__SENT={openShelf,STORIES};
 })();
