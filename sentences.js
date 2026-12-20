@@ -117,8 +117,8 @@ const DONE=[['כל הכבוד! הצלחתם!','vo_well_done'],['איזה כיף,
 
 /* ---------- recording ---------- */
 const RECS={};let recStop=null;
-async function mic(){if(MICS&&MICS.getAudioTracks().some(t=>t.readyState==='live'))return MICS;try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}MICS=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});return MICS}
-function relMic(){try{MICS&&MICS.getTracks().forEach(t=>t.stop())}catch(e){}MICS=null;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}}
+async function mic(){if(MICS&&MICS.getAudioTracks().some(t=>t.readyState==='live'))return MICS;try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}MICS=window.__ms?await window.__ms():await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});return MICS}
+function relMic(){try{if(window.__msOff)window.__msOff();else MICS&&MICS.getTracks().forEach(t=>t.stop())}catch(e){}MICS=null;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}}
 /* make quiet iPad recordings loud and clear (same idea as the word games) */
 let ACX=null;function acx(){try{if(!ACX)ACX=new (window.AudioContext||window.webkitAudioContext)();if(ACX.state==='suspended')ACX.resume()}catch(e){}return ACX}
 document.addEventListener('touchend',acx,{capture:true});document.addEventListener('click',acx,{capture:true});
@@ -140,7 +140,7 @@ function pcmWav(bufs,sr){let n=0;bufs.forEach(b=>n+=b.length);if(!n)return null;
  for(let i=0;i<n;i++){let v=Math.tanh(x[i]*g*1.1)/Math.tanh(1.1);v=Math.max(-1,Math.min(1,v*.97));out.setInt16(44+i*2,v*32767,true)}
  return URL.createObjectURL(new Blob([out],{type:'audio/wav'}))}
 function record(idx,done){const btn=$b('sbRec');let chunks=[],rec=null,fin=false,pcm=[],node=null,srcN=null,sr=44100,rate=0,finished=false;
- const finish=u=>{if(finished)return;finished=true;try{node&&node.disconnect();srcN&&srcN.disconnect()}catch(e){}relMic();if(u){if(RECS[idx])URL.revokeObjectURL(RECS[idx]);RECS[idx]=u}rlog('done '+(u?'ok':'EMPTY'));done(u||null)};
+ const finish=u=>{if(finished)return;finished=true;try{node&&node.disconnect();srcN&&srcN.disconnect()}catch(e){}if(u){if(RECS[idx])URL.revokeObjectURL(RECS[idx]);RECS[idx]=u}rlog('done '+(u?'ok':'EMPTY'));done(u||null)};
  const pcmPeak=()=>{let pk=0;pcm.forEach(b=>{for(let i=0;i<b.length;i+=8){const v=Math.abs(b[i]);if(v>pk)pk=v}});return pk};const fromPcm=why=>{const pk=pcmPeak();const u=pcmWav(pcm,sr);rlog('pcm '+why+' '+pcm.length+' bufs peak='+pk.toFixed(4));finish(u)};
  const stop=()=>{if(fin)return;fin=true;recStop=null;btn.classList.remove('live');rlog('stop rec='+(rec&&rec.state)+' chunks='+chunks.length+' pcm='+pcm.length);
   let ok=false;try{if(rec&&rec.state!=='inactive'){rec.stop();ok=true}}catch(e){rlog('stopErr '+e)}
@@ -150,7 +150,7 @@ function record(idx,done){const btn=$b('sbRec');let chunks=[],rec=null,fin=false
   try{const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));rec=new MediaRecorder(s,mt?{mimeType:mt}:undefined);
    rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
    rec.onstop=()=>{setTimeout(()=>{if(finished)return;rlog('onstop chunks='+chunks.length);if(!chunks.length||pcmPeak()>.002){fromPcm(chunks.length?'pref':'nochunks');return}const b=new Blob(chunks,{type:rec.mimeType||'audio/mp4'});boost(b).then(u=>finish(u))},150)}}catch(e){rlog('mrErr '+e);rec=null}
-  sfx('tap');setTimeout(()=>{if(fin)return;rate=1;try{rec&&rec.start()}catch(e){rlog('startErr '+e);rec=null}btn.style.setProperty('--rl',REC_MS+'ms');btn.classList.add('live');face('t_neutral');setTimeout(stop,REC_MS)},350)
+  (()=>{if(fin)return;rate=1;try{rec&&rec.start()}catch(e){rlog('startErr '+e);rec=null}btn.style.setProperty('--rl',REC_MS+'ms');btn.classList.add('live');face('t_neutral');setTimeout(stop,REC_MS)})()
  }).catch(e=>{fin=true;recStop=null;rlog('micErr '+(e&&e.name));say('צריך לאשר מיקרופון');done(null)})}
 
 /* ---------- helpers ---------- */
@@ -181,10 +181,10 @@ function openStory(i){story=i;page=0;shelf.classList.remove('on');hideOthers();s
  for(let k=0;k<5;k++){const im=new Image();im.src=IMG(i*5+k+1);const a=new Audio();a.preload='auto';a.src=VOX(i*5+k+1)}
  const box=$b('sbBox');box.innerHTML='';box.appendChild(pageEl(0));fitText();face('t_grin');setTimeout(startPage,350)}
 function fitText(){const t=curPage().querySelector('.txt');t.style.fontSize='';const max=t.parentElement.clientWidth*.94;let fs=parseFloat(getComputedStyle(t).fontSize);let g=0;while(t.scrollWidth>max&&fs>14&&g++<30){fs-=1;t.style.fontSize=fs+'px'}}
-function startPage(){btns({});face('t_wow');say('תקשיבו...');const t=curPage().querySelector('.txt');t.classList.add('reading');
+function startPage(){mic().catch(()=>{});btns({});face('t_wow');say('תקשיבו...');const t=curPage().querySelector('.txt');t.classList.add('reading');
  playSrc(VOX(story*5+page+1),()=>{t.classList.remove('reading');yourTurn()})}
 let GUIDED=false;
-function yourTurn(){face('t_grin');say('עכשיו תורכם!');if(GUIDED){setTimeout(doRecord,350);return}playSrc('tt/vo/sent/b/vo_your_turn.mp3',()=>doRecord())}
+function yourTurn(){face('t_grin');say('עכשיו תורכם!');if(GUIDED){doRecord();return}playSrc('tt/vo/sent/b/vo_your_turn.mp3',()=>doRecord())}
 function doRecord(){btns({r:1});record(story*5+page,url=>{if(!url){say('ננסה שוב!');playSrc('tt/vo/sent/b/vo_again3.mp3');face('t_grin');btns({l:1,r:1});return}
   face('t_open');say('שומעים את עצמכם...');btns({});const after=()=>{face('t_grin');say('איך היה?');if(!GUIDED)playSrc('tt/vo/sent/b/vo_how_was_it.mp3');GUIDED=true;btns({l:1,r:1,p:1,y:1})};if(GUIDED)playSrc(url,after);else playSrc('tt/vo/sent/b/vo_listen_self.mp3',()=>playSrc(url,after))})}
 $b('sbListen').onclick=()=>{if(recStop)return;btns({});const t=curPage().querySelector('.txt');t.classList.add('reading');face('t_wow');playSrc(VOX(story*5+page+1),()=>{t.classList.remove('reading');face('t_grin');const has=!!RECS[story*5+page];btns({l:1,r:1,p:has,y:has})})};
@@ -197,11 +197,11 @@ function flipNext(){const box=$b('sbBox');const cur=curPage();const nx=pageEl(pa
 function endStory(){done[story]=1;localStorage.setItem('sentDone',JSON.stringify(done));say('');sfx('fanfare');
  const [dt,dv]=pick(DONE);setTimeout(()=>playSrc('tt/vo/sent/b/'+dv+'.mp3'),900);
  $b('sbCeleT').textContent=dt;$b('sbStars').innerHTML=[0,1,2,3,4].map(k=>`<img src="ui/star.png" style="animation-delay:${k*.12}s" alt="">`).join('');
- $b('sbPlayMine').style.display='';cele.classList.add('on')}
+ $b('sbPlayMine').style.display='';(relMic(),cele.classList.add('on'))}
 $b('sbNext').onclick=()=>openShelf();
 $b('sbPlayMine').onclick=()=>{cele.classList.remove('on');const box=$b('sbBox');box.innerHTML='';page=0;setDots();box.appendChild(pageEl(0));fitText();btns({});say('בואו נשמע את הסיפור שלכם!');face('p_hug');
  const step=()=>{const t=curPage().querySelector('.txt');t.classList.add('reading');const u=RECS[story*5+page]||VOX(story*5+page+1);
   playSrc(u,()=>{t.classList.remove('reading');page++;setDots();if(page<5){const cur=curPage();const nx=pageEl(page);nx.classList.add('under');box.insertBefore(nx,cur);flipSnd();cur.classList.add('flip');setTimeout(()=>{cur.remove();nx.classList.remove('under');fitText();step()},620)}
-   else{$b('sbCeleT').textContent='איזה סיפור יפה סיפרתם!';$b('sbPlayMine').style.display='none';sfx('fanfare');cele.classList.add('on');setTimeout(()=>playSrc('tt/vo/sent/nicestory.mp3'),900)}})};playSrc('tt/vo/sent/yourstory.mp3',()=>setTimeout(step,250))};
+   else{$b('sbCeleT').textContent='איזה סיפור יפה סיפרתם!';$b('sbPlayMine').style.display='none';sfx('fanfare');(relMic(),cele.classList.add('on'));setTimeout(()=>playSrc('tt/vo/sent/nicestory.mp3'),900)}})};playSrc('tt/vo/sent/yourstory.mp3',()=>setTimeout(step,250))};
 window.__SENT={openShelf,STORIES};
 })();
