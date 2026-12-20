@@ -92,6 +92,9 @@ function stopAudio(){try{if(AU){AU.onended=null;AU.pause()}}catch(e){}AU=null}
 function playSrc(src,done){stopAudio();const a=new Audio(src);a.setAttribute('playsinline','');AU=a;let f=false;const fin=()=>{if(f)return;f=true;if(AU===a)AU=null;done&&done()};a.onended=fin;a.onerror=fin;a.play().catch(fin)}
 function sfx(n){try{const a=new Audio('sfx/'+n+'.mp3');a.volume=.8;a.play().catch(()=>{})}catch(e){}}
 const pick=a=>a[Math.floor(Math.random()*a.length)];
+const PRAISE=[['מושלם!','vo_pretty2'],['אלופים!','vo_done2'],['איזה יופי!','vo_so_pretty']];
+const AGAIN=[['בואו ננסה עוד פעם!','vo_try_again'],['עוד פעם אחת?','vo_again2'],['ננסה שוב!','vo_again3']];
+const DONE=[['כל הכבוד! הצלחתם!','vo_well_done'],['איזה כיף, סיימתם!','vo_done3']];
 
 /* ---------- recording ---------- */
 let MICS=null;const RECS={};let recStop=null;
@@ -140,13 +143,13 @@ function doRecord(){btns({r:1});record(story*5+page,url=>{if(!url){say('לא ש�
 $b('sbListen').onclick=()=>{if(recStop)return;btns({});const t=curPage().querySelector('.txt');t.classList.add('reading');face('t_wow');playSrc(VOX(story*5+page+1),()=>{t.classList.remove('reading');face('t_grin');const has=!!RECS[story*5+page];btns({l:1,r:1,p:has,y:has})})};
 $b('sbRec').onclick=()=>{if(recStop){recStop();return}stopAudio();doRecord()};
 $b('sbReplay').onclick=()=>{const u=RECS[story*5+page];if(!u)return;btns({});face('t_open');playSrc(u,()=>{face('t_grin');btns({l:1,r:1,p:1,y:1})})};
-$b('sbOk').onclick=()=>{stopAudio();btns({});page++;setDots();sfx(pick(['yay1','yay2','yay3','yay4','yay5','yay6']));face(pick(['p_cheer','p_clap','p_jump','p_thumb']));hop();say(pick(['כל הכבוד!','יופי!','מצוין!']));
- playSrc('vo/vo_well_done.mp3',()=>{if(page<5)flipNext();else endStory()})};
-$b('sbNo').onclick=()=>{stopAudio();btns({});sfx('again');face('t_grin');say('ננסה שוב!');playSrc('vo/vo_try_again.mp3',()=>startPage())};
+$b('sbOk').onclick=()=>{stopAudio();btns({});page++;setDots();sfx(pick(['yay1','yay2','yay3','yay4','yay5','yay6']));face(pick(['p_cheer','p_clap','p_jump','p_thumb']));hop();if(page<5){const [t,v]=pick(PRAISE);say(t);playSrc('vo/'+v+'.mp3',()=>flipNext())}else{say('');setTimeout(endStory,500)}};
+$b('sbNo').onclick=()=>{stopAudio();btns({});sfx('again');face('t_grin');const [t,v]=pick(AGAIN);say(t);playSrc('vo/'+v+'.mp3',()=>startPage())};
 function flipNext(){const box=$b('sbBox');const cur=curPage();const nx=pageEl(page);box.insertBefore(nx,cur);sfx('whoosh');cur.classList.add('flip');
  setTimeout(()=>{cur.remove();fitText();face('t_grin');startPage()},900)}
 function endStory(){done[story]=1;localStorage.setItem('sentDone',JSON.stringify(done));say('');sfx('fanfare');
- $b('sbCeleT').textContent='כל הכבוד! קראתם את כל הסיפור!';$b('sbStars').innerHTML=[0,1,2,3,4].map(k=>`<img src="ui/star.png" style="animation-delay:${k*.12}s" alt="">`).join('');
+ const [dt,dv]=pick(DONE);setTimeout(()=>playSrc('vo/'+dv+'.mp3'),900);
+ $b('sbCeleT').textContent=dt;$b('sbStars').innerHTML=[0,1,2,3,4].map(k=>`<img src="ui/star.png" style="animation-delay:${k*.12}s" alt="">`).join('');
  $b('sbPlayMine').style.display='';cele.classList.add('on')}
 $b('sbNext').onclick=()=>openShelf();
 $b('sbPlayMine').onclick=()=>{cele.classList.remove('on');const box=$b('sbBox');box.innerHTML='';page=0;setDots();box.appendChild(pageEl(0));fitText();btns({});say('הסיפור שלכם!');face('p_hug');
