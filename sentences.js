@@ -27,8 +27,10 @@ const css=`
 #sbook .page img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;display:block}
 #sbook .page .txt{flex:1;display:flex;align-items:center;justify-content:center;white-space:nowrap;font-size:clamp(20px,3.6dvh,36px);color:#3b2c1c;font-weight:500;padding-top:2%}
 #sbook .page .txt.reading{color:#e07a1f}
-#sbook .flip{animation:sbFlip .9s cubic-bezier(.45,.05,.3,1) forwards;z-index:5}
-@keyframes sbFlip{0%{transform:rotateY(0)}100%{transform:rotateY(178deg);box-shadow:none}}
+#sbook .flip{animation:sbSlide .6s cubic-bezier(.5,0,.75,.4) forwards;z-index:5}
+@keyframes sbSlide{0%{transform:none;opacity:1}100%{transform:translateX(115%) rotate(5deg);opacity:0}}
+#sbook .page.under{animation:sbIn .6s ease-out}
+@keyframes sbIn{0%{transform:scale(.96);opacity:.6}100%{transform:none;opacity:1}}
 #sbook .tuti{position:absolute;left:1.5%;bottom:2%;height:42%;z-index:6;pointer-events:none;transition:transform .35s cubic-bezier(.3,1.7,.5,1)}
 #sbook .tuti.hop{transform:translateY(-14%)}
 #sbook .say{z-index:8}
@@ -168,8 +170,8 @@ $b('sbRec').onclick=()=>{if(recStop){recStop();return}stopAudio();doRecord()};
 $b('sbReplay').onclick=()=>{const u=RECS[story*5+page];if(!u)return;btns({});face('t_open');playSrc(u,()=>{face('t_grin');btns({l:1,r:1,p:1,y:1})})};
 $b('sbOk').onclick=()=>{stopAudio();btns({});page++;setDots();sfx(pick(['yay1','yay2','yay3','yay4','yay5','yay6']));face(pick(['p_cheer','p_clap','p_jump','p_thumb']));hop();if(page<5){const [t,v]=pick(PRAISE);say(t);playSrc('vo/'+v+'.mp3',()=>flipNext())}else{say('');setTimeout(endStory,500)}};
 $b('sbNo').onclick=()=>{stopAudio();btns({});sfx('again');face('t_grin');const [t,v]=pick(AGAIN);say(t);playSrc('vo/'+v+'.mp3',()=>startPage())};
-function flipNext(){const box=$b('sbBox');const cur=curPage();const nx=pageEl(page);box.insertBefore(nx,cur);flipSnd();cur.classList.add('flip');
- setTimeout(()=>{cur.remove();fitText();face('t_grin');startPage()},900)}
+function flipNext(){const box=$b('sbBox');const cur=curPage();const nx=pageEl(page);nx.classList.add('under');box.insertBefore(nx,cur);flipSnd();cur.classList.add('flip');
+ setTimeout(()=>{cur.remove();nx.classList.remove('under');fitText();face('t_grin');startPage()},620)}
 function endStory(){done[story]=1;localStorage.setItem('sentDone',JSON.stringify(done));say('');sfx('fanfare');
  const [dt,dv]=pick(DONE);setTimeout(()=>playSrc('vo/'+dv+'.mp3'),900);
  $b('sbCeleT').textContent=dt;$b('sbStars').innerHTML=[0,1,2,3,4].map(k=>`<img src="ui/star.png" style="animation-delay:${k*.12}s" alt="">`).join('');
@@ -177,7 +179,7 @@ function endStory(){done[story]=1;localStorage.setItem('sentDone',JSON.stringify
 $b('sbNext').onclick=()=>openShelf();
 $b('sbPlayMine').onclick=()=>{cele.classList.remove('on');const box=$b('sbBox');box.innerHTML='';page=0;setDots();box.appendChild(pageEl(0));fitText();btns({});say('הסיפור שלכם!');face('p_hug');
  const step=()=>{const t=curPage().querySelector('.txt');t.classList.add('reading');const u=RECS[story*5+page]||VOX(story*5+page+1);
-  playSrc(u,()=>{t.classList.remove('reading');page++;setDots();if(page<5){const cur=curPage();const nx=pageEl(page);box.insertBefore(nx,cur);flipSnd();cur.classList.add('flip');setTimeout(()=>{cur.remove();fitText();step()},900)}
+  playSrc(u,()=>{t.classList.remove('reading');page++;setDots();if(page<5){const cur=curPage();const nx=pageEl(page);nx.classList.add('under');box.insertBefore(nx,cur);flipSnd();cur.classList.add('flip');setTimeout(()=>{cur.remove();nx.classList.remove('under');fitText();step()},620)}
    else{$b('sbCeleT').textContent='איזה סיפור יפה סיפרתם!';$b('sbPlayMine').style.display='none';sfx('fanfare');cele.classList.add('on')}})};setTimeout(step,500)};
 window.__SENT={openShelf,STORIES};
 })();
