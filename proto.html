@@ -2875,11 +2875,11 @@ const st=document.createElement('style');st.textContent=css;document.head.append
 
 /* ---------- screens ---------- */
 const shelf=document.createElement('div');shelf.id='sbshelf';
-shelf.innerHTML=`<div class="shead"><button class="back" id="sbShelfBack">חזרה לתותי</button><div class="sndl"><b>ט</b><i>·</i><b>ת</b></div></div><h3>תִּרְגּוּל מִשְׁפָּטִים</h3><div class="grid" id="sbGrid"></div>`;
+shelf.innerHTML=`<div class="shead"><button class="back navarrow" id="sbShelfBack" aria-label="חזרה לתותי"><img src="ui/back.png" alt=""></button><div class="sndl"><b>ט</b><i>·</i><b>ת</b></div></div><h3>תִּרְגּוּל מִשְׁפָּטִים</h3><div class="grid" id="sbGrid"></div>`;
 document.body.appendChild(shelf);
 
 const scr=document.createElement('section');scr.className='scr';scr.id='sbook';
-scr.innerHTML=`<div class="top"><button class="homeb" id="sbHome" aria-label="חזרה"><img src="ui/back.png" alt=""></button><div class="sndl" aria-hidden="true"><b>ט</b><i>·</i><b>ת</b></div><div class="dots" id="sbDots"><i></i><i></i><i></i><i></i><i></i></div></div>
+scr.innerHTML=`<div class="top"><button class="homeb" id="sbHome" aria-label="חזרה"><img src="ui/back.png" alt=""></button><button class="pauseb" id="sbPause" aria-label="השהיה"><img class="pz-pause" src="ui/pause.png" alt=""><img class="pz-play" src="ui/resume.png" alt=""></button><button class="gearb" id="sbGear" aria-label="הגדרות להורה"><img src="ui/gear_w.png" alt=""></button><span class="score" id="sbScore">0/5</span><div class="sndl" aria-hidden="true"><b>ט</b><i>·</i><b>ת</b></div><div class="dots" id="sbDots"><i></i><i></i><i></i><i></i><i></i></div></div>
 <div class="bstage arena"><div class="say"><span id="sbSay"></span></div><div class="bookbox" id="sbBox"></div><img class="tuti" id="sbTuti" src="tt/mon/t_grin.png" alt="" style="display:none"></div>
 <div class="ctrl"><div class="kid">
 <button class="kb listen" id="sbListen" aria-label="שומעים את המשפט"><img class="ic" src="ui/speaker.png" alt=""><span>שומעים את המשפט</span></button>
@@ -2904,7 +2904,7 @@ addCard();setInterval(markStart,400);new MutationObserver(fixCard).observe($b('g
 /* ---------- audio ---------- */
 let MICS=null;
 /* one persistent audio element (unlocked on the first tap) – iPad only lets an element play outside a tap after it was started by a tap */
-const AE=new Audio();AE.setAttribute('playsinline','');AE.preload='auto';let AEtok=0,AEunlocked=false;
+const AE=new Audio();AE.setAttribute('playsinline','');AE.preload='auto';let AEtok=0,AEunlocked=false;window.__sbAE=AE;window.__sbAcx=()=>acx();
 const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
 const FXE=[0,1,2].map(()=>{const a=new Audio();a.setAttribute('playsinline','');a.preload='auto';return a});let FXi=0;
 function unlockAE(){if(AEunlocked)return;AEunlocked=true;[AE,...FXE].forEach(a=>{try{a.src=SILENT;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}})}
@@ -2989,14 +2989,15 @@ $b('sbHome').onclick=()=>{stopAudio();if(recStop)recStop();relMic();openShelf()}
 /* ---------- book ---------- */
 function pageEl(i){const n=story*5+i+1;const d=document.createElement('div');d.className='page';d.innerHTML=`<img src="${IMG(n)}" alt=""><div class="txt">${STORIES[story].s[i]}</div>`;return d}
 function curPage(){const ps=$b('sbBox').querySelectorAll('.page');return ps[ps.length-1]}
-function setDots(){[...$b('sbDots').children].forEach((d,k)=>d.classList.toggle('done',k<page))}
+function setDots(){[...$b('sbDots').children].forEach((d,k)=>d.classList.toggle('done',k<page));const sc=$b('sbScore');if(sc)sc.textContent=page+'/5'}
 function hideOthers(){document.querySelectorAll('.scr.on').forEach(e=>{if(e!==scr)e.classList.remove('on')})}
-function openStory(i){story=i;page=0;shelf.classList.remove('on');hideOthers();scr.classList.add('on');setDots();
+function openStory(i){story=i;page=0;startPage.rep=0;shelf.classList.remove('on');hideOthers();scr.classList.add('on');setDots();
  for(let k=0;k<5;k++){const im=new Image();im.src=IMG(i*5+k+1);const a=new Audio();a.preload='auto';a.src=VOX(i*5+k+1)}
  const box=$b('sbBox');box.innerHTML='';box.appendChild(pageEl(0));fitText();face('t_grin');setTimeout(startPage,350)}
 function fitText(){const t=curPage().querySelector('.txt');t.style.fontSize='';const max=t.parentElement.clientWidth*.94;let fs=parseFloat(getComputedStyle(t).fontSize);let g=0;while(t.scrollWidth>max&&fs>14&&g++<30){fs-=1;t.style.fontSize=fs+'px'}}
-function startPage(){mic().catch(()=>{});btns({});face('t_wow');say('תקשיבו...');const t=curPage().querySelector('.txt');t.classList.add('reading');
- playSrc(VOX(story*5+page+1),()=>{t.classList.remove('reading');yourTurn()})}
+function startPage(){mic().catch(()=>{});btns({});face('t_wow');const t=curPage().querySelector('.txt');
+ const read=()=>{say('תקשיבו...');t.classList.add('reading');playSrc(VOX(story*5+page+1),()=>{t.classList.remove('reading');yourTurn()})};
+ if(page===0&&!startPage.rep){startPage.rep=1;say('חיזרו אחריי!');playSrc('tt/vo/sent/b/vo_rep.mp3',()=>setTimeout(read,200))}else read()}
 let GUIDED=false;
 function yourTurn(){face('t_grin');say('עכשיו תורכם!');if(GUIDED){doRecord();return}playSrc('tt/vo/sent/b/vo_your_turn.mp3',()=>doRecord())}
 function doRecord(){btns({r:1});record(story*5+page,url=>{if(!url){say('ננסה שוב!');playSrc('tt/vo/sent/b/vo_again3.mp3');face('t_grin');btns({l:1,r:1});return}
@@ -3018,6 +3019,26 @@ $b('sbPlayMine').onclick=()=>{cele.classList.remove('on');const box=$b('sbBox');
   playSrc(u,()=>{t.classList.remove('reading');page++;setDots();if(page<5){const cur=curPage();const nx=pageEl(page);nx.classList.add('under');box.insertBefore(nx,cur);flipSnd();cur.classList.add('flip');setTimeout(()=>{cur.remove();nx.classList.remove('under');fitText();step()},620)}
    else{$b('sbCeleT').textContent='איזה סיפור יפה סיפרתם!';$b('sbPlayMine').style.display='none';sfx('fanfare');(relMic(),cele.classList.add('on'));setTimeout(()=>playSrc('tt/vo/sent/nicestory.mp3'),900)}})};playSrc('tt/vo/sent/yourstory.mp3',()=>setTimeout(step,250))};
 window.__SENT={openShelf,STORIES};
+})();
+
+/* ---------- same top controls everywhere: pause + parent settings in the book, back arrow in the game's spot ---------- */
+;(function(){
+ const sb=document.getElementById('sbook'),ov=document.getElementById('pauseov');let PZ=false,aeWas=false;
+ const AE=window.__sbAE,acx=window.__sbAcx;const pz=()=>{if(PZ)return;PZ=true;try{const C=acx();C&&C.suspend()}catch(e){}aeWas=!AE.paused;try{AE.pause()}catch(e){}sb.classList.add('paused');if(ov)ov.hidden=false};
+ const rs=()=>{if(!PZ)return;PZ=false;try{const C=acx();C&&C.resume()}catch(e){}if(aeWas)try{AE.play()}catch(e){}sb.classList.remove('paused');if(ov)ov.hidden=true};
+ const pb=document.getElementById('sbPause');if(pb)pb.addEventListener('click',e=>{e.stopPropagation();PZ?rs():pz()});
+ const hb=document.getElementById('sbHome');if(hb)hb.addEventListener('click',()=>{if(PZ)rs()},true);
+ if(ov)ov.addEventListener('click',()=>{if(PZ)rs()});
+ const gb=document.getElementById('sbGear');if(gb)gb.addEventListener('click',e=>{e.stopPropagation();const b=document.getElementById('psetb');if(b)b.click()});
+ // back arrows on the island page and the shelf sit exactly where the arrow is in the games
+ const st=document.querySelector('#start .back');if(st){st.classList.add('navarrow');st.setAttribute('aria-label','חזרה למפה');st.innerHTML='<img src="ui/back.png" alt="">'}
+ const css=document.createElement('style');css.textContent='.navarrow{position:fixed!important;z-index:61;border:0!important;background:none!important;padding:0!important;min-height:0!important;box-shadow:none!important;border-radius:0!important}.navarrow img{width:100%;height:100%;display:block;animation:iconBob 3.4s ease-in-out infinite}';document.head.appendChild(css);
+ let R=null;const meas=()=>{const g=document.getElementById('game');if(!g)return null;const on=g.classList.contains('on');if(!on){g.style.visibility='hidden';g.classList.add('on')}const h=g.querySelector('.homeb');const r=h&&h.getBoundingClientRect();if(!on){g.classList.remove('on');g.style.visibility=''}return r&&r.width?{t:r.top,r:innerWidth-r.right,w:r.width}:null};
+ const place=()=>{R=meas()||R;if(!R)return;document.querySelectorAll('.navarrow').forEach(b=>{b.style.top=R.t+'px';b.style.right=R.r+'px';b.style.left='auto';b.style.width=R.w+'px';b.style.height=R.w+'px'})};
+ const sh=document.getElementById('sbshelf'),sS=document.getElementById('start');
+ const mo=new MutationObserver(()=>{if((sS&&sS.classList.contains('on'))||(sh&&sh.classList.contains('on')))place()});
+ [sS,sh].forEach(e=>e&&mo.observe(e,{attributes:true,attributeFilter:['class']}));
+ window.addEventListener('resize',()=>setTimeout(place,200));setTimeout(place,500);
 })();
 
 </script>
