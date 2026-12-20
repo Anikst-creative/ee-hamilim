@@ -570,8 +570,8 @@ const SFX=(()=>{let ctx=null,on=true;
     grab:()=>tone(440,660,.1,'triangle',.15),
     land:()=>{tone(784,0,.12,'triangle',.18);tone(1175,0,.2,'sine',.14,.07)},
     miss:()=>tone(330,220,.18,'sine',.12),
-    recStart:()=>{tone(660,0,.13,'triangle',1);tone(880,0,.13,'triangle',1,.11);tone(1320,0,.26,'sine',.95,.22)},
-    recEnd:()=>{tone(990,0,.09,'sine',.6);tone(660,0,.12,'sine',.6,.1)},
+    recStart:()=>{tone(660,0,.13,'triangle',.62);tone(880,0,.13,'triangle',.62,.11);tone(1320,0,.26,'sine',.58,.22)},
+    recEnd:()=>{tone(990,0,.09,'sine',.35);tone(660,0,.12,'sine',.35,.1)},
     ok:()=>[523,659,784,1047].forEach((f,i)=>tone(f,0,.16,'triangle',.16,i*.07)),
     again:()=>tone(440,392,.18,'sine',.1),
     fanfare:()=>{[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,0,.22,'triangle',.11,i*.12));for(let i=0;i<8;i++)tone(1800+Math.random()*1600,0,.07,'sine',.03,.6+i*.07)}
@@ -579,7 +579,7 @@ const SFX=(()=>{let ctx=null,on=true;
   // ElevenLabs sound files (fallback: synth above)
   const FILES=['pop','whoosh','chomp','gulp','grow1','grow2','pick','boom','grab','land','miss','recEnd','ok','again','fanfare'],BUF={};let loading=false,growN=0,lastChomp=0;
   const load=()=>{if(loading)return;const c=C();if(!c)return;loading=true;FILES.forEach(n=>fetch('sfx/'+n+'.mp3').then(r=>r.arrayBuffer()).then(a=>c.decodeAudioData(a)).then(b=>BUF[n]=b).catch(()=>{}))};
-  const play=n=>{const c=C();if(!c||!on||!BUF[n])return false;const s=c.createBufferSource(),g=c.createGain();g.gain.value=n==='recEnd'?2.4:.9;s.buffer=BUF[n];if(n==='recEnd'){if(!play.lim){const L=c.createDynamicsCompressor();L.threshold.value=-6;L.ratio.value=20;L.attack.value=.002;L.release.value=.1;L.connect(c.destination);play.lim=L}s.connect(g).connect(play.lim)}else s.connect(g).connect(c.destination);s.start();return true};
+  const play=n=>{const c=C();if(!c||!on||!BUF[n])return false;const s=c.createBufferSource(),g=c.createGain();g.gain.value=n==='recEnd'?1.5:.9;s.buffer=BUF[n];if(n==='recEnd'){if(!play.lim){const L=c.createDynamicsCompressor();L.threshold.value=-6;L.ratio.value=20;L.attack.value=.002;L.release.value=.1;L.connect(c.destination);play.lim=L}s.connect(g).connect(play.lim)}else s.connect(g).connect(c.destination);s.start();return true};
   Object.keys(S).forEach(k=>{const syn=S[k];S[k]=()=>{if(!on)return;load();
     if(k==='chomp'){const t=Date.now();if(BUF.chomp){if(t-lastChomp<1300)return;lastChomp=t}}
     const f=k==='grow'?('grow'+(1+(growN++%2))):k;if(!play(f))syn()}});
@@ -2936,7 +2936,7 @@ function pcmWav(bufs,sr){let n=0;bufs.forEach(b=>n+=b.length);if(!n)return null;
  ws(0,'RIFF');out.setUint32(4,36+n*2,true);ws(8,'WAVE');ws(12,'fmt ');out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,1,true);out.setUint32(24,sr,true);out.setUint32(28,sr*2,true);out.setUint16(32,2,true);out.setUint16(34,16,true);ws(36,'data');out.setUint32(40,n*2,true);
  for(let i=0;i<n;i++){let v=Math.tanh(x[i]*g*1.6)/Math.tanh(1.6);v=Math.max(-1,Math.min(1,v*.97));out.setInt16(44+i*2,v*32767,true)}
  return URL.createObjectURL(new Blob([out],{type:'audio/wav'}))}
-function recTone(){const C=acx();if(!C||C.state!=='running')return;const t0=C.currentTime;[[660,0,.13,'triangle'],[880,.11,.13,'triangle'],[1320,.22,.26,'sine']].forEach(([f,d,len,ty])=>{const o=C.createOscillator(),g=C.createGain();o.type=ty;o.frequency.value=f;const t=t0+d;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.9,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(C.destination);o.start(t);o.stop(t+len+.02)})}
+function recTone(){const C=acx();if(!C||C.state!=='running')return;const t0=C.currentTime;[[660,0,.13,'triangle'],[880,.11,.13,'triangle'],[1320,.22,.26,'sine']].forEach(([f,d,len,ty])=>{const o=C.createOscillator(),g=C.createGain();o.type=ty;o.frequency.value=f;const t=t0+d;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.5,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(C.destination);o.start(t);o.stop(t+len+.02)})}
 function record(idx,done){const btn=$b('sbRec');let chunks=[],rec=null,fin=false,pcm=[],node=null,srcN=null,sr=44100,rate=0,finished=false;
  const finish=u=>{if(finished)return;finished=true;try{node&&node.disconnect();srcN&&srcN.disconnect()}catch(e){}relMic();if(u){if(RECS[idx])URL.revokeObjectURL(RECS[idx]);RECS[idx]=u}rlog('done '+(u?'ok':'EMPTY'));done(u||null)};
  const pcmPeak=()=>{let pk=0;pcm.forEach(b=>{for(let i=0;i<b.length;i+=8){const v=Math.abs(b[i]);if(v>pk)pk=v}});return pk};const fromPcm=why=>{const pk=pcmPeak();const u=pcmWav(pcm,sr);rlog('pcm '+why+' '+pcm.length+' bufs peak='+pk.toFixed(4));finish(u)};
