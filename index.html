@@ -2960,7 +2960,7 @@ function pcmWav(bufs,sr){let n=0;bufs.forEach(b=>n+=b.length);if(!n)return null;
  return URL.createObjectURL(new Blob([out],{type:'audio/wav'}))}
 function recTone(){const C=acx();if(!C||C.state!=='running')return;const t0=C.currentTime;[[660,0,.13,'triangle'],[880,.11,.13,'triangle'],[1320,.22,.26,'sine']].forEach(([f,d,len,ty])=>{const o=C.createOscillator(),g=C.createGain();o.type=ty;o.frequency.value=f;const t=t0+d;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.5,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(C.destination);o.start(t);o.stop(t+len+.02)})}
 function record(idx,done){const btn=$b('sbRec');let chunks=[],rec=null,fin=false,pcm=[],node=null,srcN=null,sr=44100,rate=0,finished=false;
- const finish=u=>{if(finished)return;finished=true;try{node&&node.disconnect();srcN&&srcN.disconnect()}catch(e){}relMic();if(u){if(RECS[idx])URL.revokeObjectURL(RECS[idx]);RECS[idx]=u}rlog('done '+(u?'ok':'EMPTY'));done(u||null)};
+ const finish=u=>{if(finished)return;finished=true;try{node&&node.disconnect();srcN&&srcN.disconnect()}catch(e){}if(u){if(RECS[idx])URL.revokeObjectURL(RECS[idx]);RECS[idx]=u}rlog('done '+(u?'ok':'EMPTY'));done(u||null)};
  const pcmPeak=()=>{let pk=0;pcm.forEach(b=>{for(let i=0;i<b.length;i+=8){const v=Math.abs(b[i]);if(v>pk)pk=v}});return pk};const fromPcm=why=>{const pk=pcmPeak();const u=pcmWav(pcm,sr);rlog('pcm '+why+' '+pcm.length+' bufs peak='+pk.toFixed(4));finish(u)};
  const stop=()=>{if(fin)return;fin=true;recStop=null;btn.classList.remove('live');rlog('stop rec='+(rec&&rec.state)+' chunks='+chunks.length+' pcm='+pcm.length);
   let ok=false;try{if(rec&&rec.state!=='inactive'){rec.stop();ok=true}}catch(e){rlog('stopErr '+e)}
@@ -3001,7 +3001,7 @@ function openStory(i){story=i;page=0;startPage.rep=0;shelf.classList.remove('on'
  for(let k=0;k<5;k++){const im=new Image();im.src=IMG(i*5+k+1);const a=new Audio();a.preload='auto';a.src=VOX(i*5+k+1)}
  const box=$b('sbBox');box.innerHTML='';box.appendChild(pageEl(0));fitText();face('t_grin');setTimeout(startPage,350)}
 function fitText(){const t=curPage().querySelector('.txt');t.style.fontSize='';const max=t.parentElement.clientWidth*.94;let fs=parseFloat(getComputedStyle(t).fontSize);let g=0;while(t.scrollWidth>max&&fs>14&&g++<30){fs-=1;t.style.fontSize=fs+'px'}}
-function startPage(){relMic();try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}btns({});face('t_wow');const t=curPage().querySelector('.txt');
+function startPage(){mic().catch(()=>{});btns({});face('t_wow');const t=curPage().querySelector('.txt');
  const read=()=>{say('תקשיבו...');t.classList.add('reading');const src=VOX(story*5+page+1),tk=++startPage.tk;playSrc(src,()=>{t.classList.remove('reading');yourTurn()});};
  if(page===0&&!startPage.rep){startPage.rep=1;say('חיזרו אחריי!');playSrc('tt/vo/sent/b/vo_rep.mp3',()=>setTimeout(read,200))}else read()}
 startPage.tk=0;let GUIDED=false;
