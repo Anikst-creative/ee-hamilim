@@ -3001,7 +3001,7 @@ function openStory(i){story=i;page=0;startPage.rep=0;shelf.classList.remove('on'
  const box=$b('sbBox');box.innerHTML='';box.appendChild(pageEl(0));fitText();face('t_grin');setTimeout(startPage,350)}
 function fitText(){const t=curPage().querySelector('.txt');t.style.fontSize='';const max=t.parentElement.clientWidth*.94;let fs=parseFloat(getComputedStyle(t).fontSize);let g=0;while(t.scrollWidth>max&&fs>14&&g++<30){fs-=1;t.style.fontSize=fs+'px'}}
 function startPage(){relMic();try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}btns({});face('t_wow');const t=curPage().querySelector('.txt');
- const read=()=>{say('תקשיבו...');t.classList.add('reading');const src=VOX(story*5+page+1),tk=++startPage.tk;playSrc(src,()=>{t.classList.remove('reading');yourTurn()});/* open the mic only in the last moment of the narration: a live mic makes the iPad play quietly */wbuf(src).then(b=>setTimeout(()=>{if(tk===startPage.tk)mic().catch(()=>{})},Math.max(0,b.duration*1000-700))).catch(()=>{})};
+ const read=()=>{say('תקשיבו...');t.classList.add('reading');const src=VOX(story*5+page+1),tk=++startPage.tk;playSrc(src,()=>{t.classList.remove('reading');yourTurn()});};
  if(page===0&&!startPage.rep){startPage.rep=1;say('חיזרו אחריי!');playSrc('tt/vo/sent/b/vo_rep.mp3',()=>setTimeout(read,200))}else read()}
 startPage.tk=0;let GUIDED=false;
 function yourTurn(){face('t_grin');say('עכשיו תורכם!');if(GUIDED){doRecord();return}playSrc('tt/vo/sent/b/vo_your_turn.mp3',()=>doRecord())}
