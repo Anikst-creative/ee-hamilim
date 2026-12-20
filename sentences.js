@@ -117,7 +117,7 @@ const DONE=[['כל הכבוד! הצלחתם!','vo_well_done'],['איזה כיף,
 
 /* ---------- recording ---------- */
 const RECS={};let recStop=null;
-async function mic(){if(MICS&&MICS.getAudioTracks().some(t=>t.readyState==='live'))return MICS;try{if(navigator.audioSession&&navigator.audioSession.type!=='play-and-record')navigator.audioSession.type='play-and-record'}catch(e){}MICS=window.__ms?await window.__ms():await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});return MICS}
+async function mic(){if(MICS&&MICS.getAudioTracks().some(t=>t.readyState==='live'))return MICS;try{if(navigator.audioSession&&navigator.audioSession.type!=='play-and-record')navigator.audioSession.type='play-and-record'}catch(e){}MICS=window.__ms?await window.__ms():await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}});return MICS}
 function relMic(){try{if(window.__msOff)window.__msOff();else MICS&&MICS.getTracks().forEach(t=>t.stop())}catch(e){}MICS=null}
 /* make quiet iPad recordings loud and clear (same idea as the word games) */
 let ACX=null;function acx(){try{if(!ACX)ACX=new (window.AudioContext||window.webkitAudioContext)();if(ACX.state==='suspended')ACX.resume()}catch(e){}return ACX}
