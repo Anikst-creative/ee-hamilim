@@ -2825,7 +2825,7 @@ let K='t',STORIES=SETS.t.stories,DIR='tt';
 function useIsl(){K=isl();STORIES=SETS[K].stories;DIR=SETS[K].dir;let h='';try{h=((window.__SNDL||{})[K]||'').split('/').map(c=>'<b>'+c+'</b>').join('<i>·</i>')}catch(e){}document.querySelectorAll('#sbshelf .sndl,#sbook .top .sndl').forEach(e=>e.innerHTML=h);const m=document.querySelector('#sbcele img.m');if(m)m.src=DIR+'/mon/p_cheer.png';const st=document.querySelector('#sbook .bstage');if(st)st.style.setProperty('background-image','url('+DIR+'/bg/feed.jpg)','important')}
 
 const pad=n=>String(n).padStart(2,'0');
-const IMG=i=>DIR+'/story/s'+pad(i)+'.jpg?v=7', VOX=i=>DIR+'/vo/sent/s'+pad(i)+'.mp3';
+const IMG=i=>DIR+'/story/s'+pad(i)+'.jpg?v=8', VOX=i=>DIR+'/vo/sent/s'+pad(i)+'.mp3';
 const REC_MS=6500;
 const $b=id=>document.getElementById(id);
 
